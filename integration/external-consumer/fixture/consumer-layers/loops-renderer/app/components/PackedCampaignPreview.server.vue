@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import type { LoopsLmxAst, LoopsLmxVariables } from "@onderwijsin/loops-core";
+import type { LoopsRenderer } from "#components";
 import type { LoopsRendererConfig } from "@onderwijsin/nuxt-loops-renderer";
 
-const ast: LoopsLmxAst = {
+type RendererProps = InstanceType<typeof LoopsRenderer>["$props"];
+
+const ast: RendererProps["data"] = {
   type: "root",
   children: [
     {
@@ -13,7 +15,7 @@ const ast: LoopsLmxAst = {
     }
   ]
 };
-const variables: LoopsLmxVariables = { contact: {}, event: {}, data: {} };
+const variables: RendererProps["variables"] = { contact: {}, event: {}, data: {} };
 const paletteMapper = createLoopsColorMapper({ color: { "#fefefe": "var(--campaign-text)" } });
 const config: LoopsRendererConfig = {
   targetTheme: "light",
