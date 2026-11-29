@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, useAppConfig } from "#imports";
+import { useAppConfig, useNuxtApp, useResponseHeader } from "#imports";
+import { computed } from "vue";
 import {
   loopsLmxAstSchema,
   getUnsupportedLoopsLmxNodes,
@@ -13,11 +14,22 @@ import { resetLoopsRendererBackground } from "../composables/node-styles";
 import { createLoopsRendererConfig } from "../utils/renderer";
 
 const props = defineProps<{
-  /** Parsed LMX component tree received from the public campaign-detail API. */
+  /** Parsed LMX component tree from a server or campaign-detail API. */
   data: LoopsLmxAst;
   variables: LoopsLmxVariables;
   config?: LoopsRendererConfig;
+  /** Render static HTML inside a host-owned Nuxt server component. */
+  server?: boolean;
 }>();
+
+if (props.server) {
+  if (!import.meta.server || !useNuxtApp().ssrContext?.islandContext) {
+    throw new Error(
+      "LoopsRenderer with server enabled must be used inside a Nuxt server component."
+    );
+  }
+  useResponseHeader("Cache-Control").value = "private, no-store";
+}
 
 resetLoopsRendererBackground();
 
@@ -27,7 +39,7 @@ const rendererConfig = computed(() =>
   createLoopsRendererConfig(props.config, appConfig.loopsRenderer)
 );
 
-// Persisted campaign content is untrusted JSON at this client boundary.
+// Persisted campaign content is untrusted in either rendering mode.
 const parsedContent = computed(() => loopsLmxAstSchema.safeParse(props.data));
 const ast = computed(() => (parsedContent.value.success ? parsedContent.value.data : null));
 

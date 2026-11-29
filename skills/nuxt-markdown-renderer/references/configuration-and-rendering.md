@@ -51,11 +51,70 @@ memory.
 
 The global component wraps Comark rendering with lazy renderer-component resolution.
 
-| Prop           | Type             | Default     | Purpose                                           |
-| -------------- | ---------------- | ----------- | ------------------------------------------------- |
-| `value`        | `string`         | `undefined` | Markdown or MDC source.                           |
-| `componentSet` | `string`         | `undefined` | Restrict renderer components to a configured set. |
-| `plugins`      | `ComarkPlugin[]` | `undefined` | Initialized caller plugins.                       |
+| Prop           | Type             | Default     | Purpose                                                         |
+| -------------- | ---------------- | ----------- | --------------------------------------------------------------- |
+| `value`        | `string`         | `undefined` | Markdown or MDC source.                                         |
+| `componentSet` | `string`         | `undefined` | Restrict renderer components to a configured set.               |
+| `plugins`      | `ComarkPlugin[]` | `undefined` | Initialized caller plugins.                                     |
+| `server`       | `boolean`        | `false`     | Render static HTML inside a host `.server.vue` component.       |
+| `hydrate`      | `string[]`       | `undefined` | Registered block MDC component names to hydrate in server mode. |
+
+### Static server rendering
+
+Enable Nuxt's `experimental.componentIslands`. Use `true` for static HTML or
+`{ selectiveClient: "deep" }` with Vite to hydrate selected MDC blocks. The host owns the
+`.server.vue` component and gives it a single root element. This example assumes the site has
+registered `MarkdownCounter` in its `article` component set.
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ["@onderwijsin/nuxt-markdown-renderer"],
+  experimental: { componentIslands: { selectiveClient: "deep" } },
+  markdownRenderer: { componentSets: { article: ["MarkdownCounter", "MarkdownCallout"] } }
+});
+```
+
+```vue
+<!-- app/components/ArticleBody.server.vue -->
+<script setup lang="ts">
+import plugins from "~/markdown/plugins";
+
+const { documentKey } = defineProps<{ documentKey: string }>();
+const body = await useRequestFetch()<string>(
+  `/api/articles/${encodeURIComponent(documentKey)}/body`
+);
+</script>
+
+<template>
+  <article>
+    <MarkdownRenderer
+      server
+      :value="body"
+      component-set="article"
+      :plugins="plugins"
+      :hydrate="['MarkdownCounter']"
+    />
+  </article>
+</template>
+```
+
+From a page, render `<ArticleBody :document-key="documentKey" />`. The host endpoint returns the
+document as Markdown text. The application file `~/markdown/plugins` default-exports the initialized
+plugins. Omit the import and `:plugins` binding to use the built-in plugins. Pass only a short
+public document key into the host island because Nuxt puts island props in the GET URL. Load the
+full Markdown and initialize plugins inside the island.
+
+Pass `:hydrate="['MarkdownCounter']"` to enable interaction for an allowed, registered component
+used as a top-level block. A selected name used inline or nested in the same document stays static.
+The renderer sends slots as HTML. Plain Markdown remains static and supported internal prose links
+use Nuxt's island link navigation. Import syntax-highlighting plugins in server-only code.
+
+Authorize private documents on every island request because page middleware is skipped. The renderer
+sets `Cache-Control: private, no-store` for the island. Apply the same policy to the referring page
+and the data source. Disable shared caching and prerendering for these routes, including
+`/__nuxt_island/**`. Reload the app when the viewer changes to discard in-browser island HTML. Omit
+`server` for the reactive renderer.
 
 ```vue
 <script setup lang="ts">

@@ -7,8 +7,8 @@ produced by `@onderwijsin/loops-core` into safe, styled Vue components that can 
 archives, previews, and other presentation surfaces.
 
 The module is designed for content that has already been parsed on a trusted server. It validates
-the AST again at the browser boundary, resolves supported variables and URLs safely, and silently
-omits invalid or unsupported content.
+the AST in the renderer, resolves supported variables and URLs safely, and silently omits invalid or
+unsupported content.
 
 ## Getting started
 
@@ -73,11 +73,12 @@ const parsedAst = await getParsedCampaignAst();
 
 The component accepts the following props:
 
-| Prop        | Required | Description                                                                         |
-| ----------- | -------- | ----------------------------------------------------------------------------------- |
-| `data`      | Yes      | A `LoopsLmxAst` root returned by `@onderwijsin/loops-core`.                         |
-| `variables` | Yes      | Values available to `{contact.*}`, `{event.*}`, and `{data.*}` merge tags.          |
-| `config`    | No       | Per-renderer overrides for debugging, styles, color mapping, themes and evaluation. |
+| Prop        | Required | Description                                                                            |
+| ----------- | -------- | -------------------------------------------------------------------------------------- |
+| `data`      | Yes      | A `LoopsLmxAst` root returned by `@onderwijsin/loops-core`.                            |
+| `variables` | Yes      | Values available to `{contact.*}`, `{event.*}`, and `{data.*}` merge tags.             |
+| `config`    | No       | Per-renderer overrides for debugging, styles, color mapping, themes and evaluation.    |
+| `server`    | No       | Enable static HTML rendering inside a host Nuxt server component. Defaults to `false`. |
 
 ```vue
 <LoopsRenderer :data="parsedAst" :variables="variables" :config="{ applyInlineStyles: false }" />
@@ -98,6 +99,73 @@ not rendered as raw HTML.
 ```vue
 <LoopsRenderer :data="parsedAst" :variables="variables" :config="{ debug: import.meta.dev }" />
 ```
+
+## Static server previews
+
+Enable Nuxt component islands and place `<LoopsRenderer server>` inside a host `.server.vue`
+component with a single root element. The preview renders during SSR and client navigation. Omit
+`server` for reactive client rendering.
+[Nuxt server components](https://nuxt.com/docs/4.x/guide/concepts/server-components)
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ["@onderwijsin/nuxt-loops-renderer"],
+  experimental: { componentIslands: true },
+  routeRules: {
+    "/preview/**": {
+      cache: false,
+      prerender: false,
+      headers: { "Cache-Control": "private, no-store" }
+    },
+    "/__nuxt_island/**": { cache: false, prerender: false }
+  }
+});
+```
+
+```vue
+<!-- app/components/CampaignPreview.server.vue -->
+<script setup lang="ts">
+import type { LoopsLmxAst, LoopsLmxVariables } from "@onderwijsin/loops-core";
+
+const { campaignId } = defineProps<{ campaignId: string }>();
+const { ast, variables } = await useRequestFetch()<{
+  ast: LoopsLmxAst;
+  variables: LoopsLmxVariables;
+}>(`/api/campaigns/${encodeURIComponent(campaignId)}/preview`);
+const mapColor = createLoopsColorMapper({ color: { "#111111": "#334155" } });
+</script>
+
+<template>
+  <article>
+    <LoopsRenderer server :data="ast" :variables="variables" :config="{ mapColor }" />
+  </article>
+</template>
+```
+
+```vue
+<!-- app/pages/preview/[campaignId].vue -->
+<script setup lang="ts">
+const route = useRoute();
+const campaignId = computed(() => String(route.params.campaignId));
+</script>
+
+<template>
+  <CampaignPreview :campaign-id="campaignId" />
+</template>
+```
+
+Nuxt serializes the host island's props in a GET URL. Pass only a short public identifier and load
+the campaign and recipient variables inside the island. Implement the example endpoint in the host
+app. It returns `{ ast, variables }` for the authorized viewer and uses
+`Cache-Control: private, no-store`. Nuxt page middleware does not run for component island requests.
+The renderer sets the same header on its island response. Use the shown route rules for personalized
+previews and keep those pages and island responses out of CDN caching. Reload the app when the
+viewer's identity changes because Nuxt can reuse island HTML within the browser session.
+
+The island validates and renders the body entirely on the server, with regular HTML anchors and no
+body hydration. Any `config.mapColor` callback defined inside the island stays on the server. A host
+that also uses the regular renderer may still have its client chunks for those other usages.
 
 ## Configuration
 

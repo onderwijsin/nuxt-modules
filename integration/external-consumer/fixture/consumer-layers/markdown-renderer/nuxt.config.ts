@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 
 export default defineNuxtConfig({
   modules: ["@onderwijsin/nuxt-markdown-renderer"],
+  experimental: { componentIslands: true },
   appConfig: { ui: { prose: { p: { base: "markdown-prose-proof" } } } },
   markdownRenderer: {
     referenceConfig: {

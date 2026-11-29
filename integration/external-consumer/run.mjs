@@ -495,11 +495,14 @@ async function runFocusedAssertions(port, profile, directusMock, sentryV11) {
       throw new Error(`External consumer page assertion failed for layer ${layer}.`);
     if (
       layer === "loops-renderer" &&
-      (!page.includes("Mapped campaign proof") ||
+      (!page.includes("<article data-loops-island") ||
+        !page.includes("Mapped campaign proof") ||
         !page.includes("color:var(--campaign-text)") ||
         !page.includes("padding-top:16px"))
     )
-      throw new Error("Packed Loops renderer did not apply runtime color policy during SSR.");
+      throw new Error(
+        "Packed Loops renderer did not apply runtime color policy in the SSR island."
+      );
     if (layer === "redirects" && !page.includes('data-shared-pinia="true"'))
       throw new Error("Packed Redirects store did not use the application Pinia instance.");
     if (
@@ -511,6 +514,12 @@ async function runFocusedAssertions(port, profile, directusMock, sentryV11) {
       throw new Error(
         "Packed Markdown renderer did not render the styled Prose paragraph during SSR."
       );
+    if (
+      layer === "markdown-renderer" &&
+      (!page.includes("<article data-markdown-island") ||
+        !page.includes("Packed Markdown island proof"))
+    )
+      throw new Error("Packed Markdown renderer did not render in the host's SSR island.");
     if (
       layer === "markdown-renderer" &&
       (!page.includes("Reference proof") ||

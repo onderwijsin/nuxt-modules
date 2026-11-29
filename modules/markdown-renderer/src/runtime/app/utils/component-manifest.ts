@@ -1,5 +1,3 @@
-type ComponentLoader = () => Promise<unknown>;
-
 /**
  * Converts Comark's kebab-case node names to the PascalCase names used by Nuxt's component registry.
  * @param name Component name emitted by Comark.
@@ -18,8 +16,8 @@ function resolveComponentName(name: string): string {
  * @param componentSets Configured component allowlists.
  * @returns Runtime manifest values consumed by `MarkdownRenderer` and metadata generation.
  */
-export function createRendererManifest(
-  componentLoaders: Record<string, ComponentLoader>,
+export function createRendererManifest<Module>(
+  componentLoaders: Record<string, () => Promise<Module>>,
   componentSets: Record<string, string[]>
 ) {
   return {
@@ -27,7 +25,10 @@ export function createRendererManifest(
     rendererComponentNames: Object.keys(componentLoaders),
     resolveRendererComponent(name: string, componentSet?: string) {
       const normalizedName = resolveComponentName(name);
-      const allowedComponents = componentSet ? componentSets[componentSet] : undefined;
+      const allowedComponents =
+        componentSet && Object.hasOwn(componentSets, componentSet)
+          ? componentSets[componentSet]
+          : undefined;
 
       if (
         normalizedName !== "Reference" &&
@@ -38,7 +39,9 @@ export function createRendererManifest(
         return null;
       }
 
-      return componentLoaders[normalizedName]?.() ?? null;
+      return Object.hasOwn(componentLoaders, normalizedName)
+        ? (componentLoaders[normalizedName]?.() ?? null)
+        : null;
     }
   };
 }

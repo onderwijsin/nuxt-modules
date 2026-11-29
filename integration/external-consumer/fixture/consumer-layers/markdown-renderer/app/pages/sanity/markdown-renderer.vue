@@ -32,6 +32,7 @@ const { data } = await useFetch("/api/sanity/markdown-renderer");
 <template>
   <div>
     <MarkdownRenderer :value="content" component-set="sanity" />
+    <MarkdownServerProof />
     <MarkdownRenderer :value="anchor" component-set="sanity" />
     <MarkdownRenderer :value="itemList" component-set="sanity" />
     <MarkdownRenderer :value="relatedItems" component-set="sanity" />

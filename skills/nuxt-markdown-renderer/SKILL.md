@@ -17,7 +17,8 @@ lazy application components, and metadata for the Directus Markdown editor.
    before changing integration. Preserve persisted component names, especially `Reference`.
 2. Use the setup below, then read the reference that matches the task:
    - [Configuration and rendering](references/configuration-and-rendering.md): every module option,
-     renderer prop, built-in component prop, MDC syntax, component sets, plugins, and video URLs.
+     renderer prop, server islands, built-in component props, MDC syntax, component sets, plugins,
+     and video URLs.
    - [Custom components and editor metadata](references/editor-components.md): component discovery,
      overrides, the complete editor macro API, nested fields, and the Directus endpoint.
    - [Reference links and troubleshooting](references/references-and-troubleshooting.md): the public
@@ -69,6 +70,25 @@ const content = "# Welcome\n\nRead **Markdown** and MDC in your Nuxt application
   <MarkdownRenderer :value="content" />
 </template>
 ```
+
+## Render in a server component
+
+Enable `experimental.componentIslands: true` in `nuxt.config.ts`. Use `server` inside a host
+`.server.vue` component with one root element.
+
+```vue
+<!-- app/components/ArticleIntro.server.vue -->
+<template>
+  <article>
+    <MarkdownRenderer server value="# Welcome" />
+  </article>
+</template>
+```
+
+Render `<ArticleIntro />` from the page. For CMS documents, pass a short document key into the
+island and load the Markdown and Comark plugins there. See the full document loader and selective
+hydration examples.
+[Configuration and rendering](references/configuration-and-rendering.md#static-server-rendering)
 
 ## Integration constraints
 

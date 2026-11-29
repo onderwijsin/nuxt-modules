@@ -162,8 +162,11 @@ export default createComponentMetadataHandler(
       ? await resolvePath(options.relatedItemListConfig.linkResolver)
       : resolver.resolve(runtimeDir, "app", "utils", "resolve-related-item-path");
 
+    const islands = nuxt.options.experimental?.componentIslands;
+    const selectiveHydration = typeof islands === "object" && islands.selectiveClient === "deep";
     nuxt.options.appConfig.markdownRenderer = {
-      videoBaseUrl: options.videoBaseUrl
+      videoBaseUrl: options.videoBaseUrl,
+      ...(selectiveHydration && { selectiveHydration })
     };
 
     transpileRuntime(nuxt, runtimeDir);
@@ -175,6 +178,18 @@ export default createComponentMetadataHandler(
       name: "MarkdownRenderer",
       filePath: resolver.resolve(runtimeDir, "app", "components", "MarkdownRenderer.vue")
     });
+    if (selectiveHydration) {
+      addComponent({
+        name: "MarkdownIslandClient",
+        filePath: resolver.resolve(
+          runtimeDir,
+          "app",
+          "components",
+          "islands",
+          "MarkdownIslandClient.vue"
+        )
+      });
+    }
     addComponentsDir({
       path: builtInDirectory,
       pathPrefix: false,

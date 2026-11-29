@@ -89,6 +89,7 @@ export function generateRendererManifest(
 
   return `import { createRendererManifest } from "#markdown-renderer/manifest-factory";
 
+/** @type {Record<string, () => Promise<{ default: import("vue").Component }>>} */
 const componentLoaders = {
 ${loaders}
 };
