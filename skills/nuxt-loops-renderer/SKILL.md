@@ -15,9 +15,9 @@ API client, or general-purpose HTML renderer.
 
 ## Operating rules
 
-- Keep raw LMX parsing and Loops credentials on a trusted server. Send the browser only the parsed
-  AST and the variables needed by the current view.
-- Treat API content as untrusted at the client boundary. `LoopsRenderer` validates `data` again and
+- Keep raw LMX parsing and Loops credentials on a trusted server. For reactive rendering, send the
+  browser only the parsed AST and the variables needed by the current view.
+- Treat stored campaign content as untrusted. `LoopsRenderer` validates `data` in both modes and
   silently omits invalid or unsupported content.
 - Prefer the public `LoopsRenderer` component and module options. Do not import runtime node
   components or depend on their internal file paths.
@@ -52,7 +52,7 @@ In the consuming application's main CSS file, import the module stylesheet:
 
 The module targets Nuxt 4 and Node.js 24+. `LoopsRenderer` is auto-imported after registration.
 
-## Core workflow
+## Reactive rendering
 
 1. Parse or obtain the LMX on a trusted server with `@onderwijsin/loops-core`.
 2. Return the parsed `LoopsLmxAst` through the application’s server/API boundary.
@@ -92,6 +92,7 @@ The component is auto-imported and accepts:
 | `data`      | `LoopsLmxAst`         | yes      | Root AST returned by `@onderwijsin/loops-core`; validated again before rendering. |
 | `variables` | `LoopsLmxVariables`   | yes      | Values for `{contact.*}`, `{event.*}`, and `{data.*}` merge tags.                 |
 | `config`    | `LoopsRendererConfig` | no       | Per-instance diagnostics, styles, color mapping, themes and condition fallbacks.  |
+| `server`    | `boolean`             | no       | Opt into static HTML inside a host `.server.vue` component. Defaults to `false`.  |
 
 ```ts
 import type { LoopsLmxAst, LoopsLmxVariables } from "@onderwijsin/loops-core";
@@ -232,6 +233,52 @@ const mapColor = createLoopsColorMapper(
   the public auto-imported API, not internal implementation paths.
 - Renderer callback/context plumbing remains available for custom mappers. Existing handwritten
   callbacks and their `undefined` semantics do not change.
+
+## Static server previews
+
+Enable Nuxt component islands in the host app.
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ["@onderwijsin/nuxt-loops-renderer"],
+  experimental: { componentIslands: true }
+});
+```
+
+Use a host-owned `.server.vue` component with a single root element. Load the AST and recipient
+variables inside it and create any `mapColor` callback there.
+
+```vue
+<!-- app/components/CampaignPreview.server.vue -->
+<script setup lang="ts">
+import type { LoopsLmxAst, LoopsLmxVariables } from "@onderwijsin/loops-core";
+
+const { campaignId } = defineProps<{ campaignId: string }>();
+const { ast, variables } = await useRequestFetch()<{
+  ast: LoopsLmxAst;
+  variables: LoopsLmxVariables;
+}>(`/api/campaigns/${encodeURIComponent(campaignId)}/preview`);
+const mapColor = createLoopsColorMapper({ color: { "#111111": "#334155" } });
+</script>
+
+<template>
+  <article>
+    <LoopsRenderer server :data="ast" :variables="variables" :config="{ mapColor }" />
+  </article>
+</template>
+```
+
+From the page, render `<CampaignPreview :campaign-id="campaignId" />`. The host implements the
+example endpoint and returns `{ ast, variables }` for the authorized viewer. The preview body is
+static HTML with ordinary anchors. Omit `server` for the default reactive renderer.
+
+Expose only a short public campaign identifier as a prop of the host island. Nuxt puts island props
+in the GET URL. Resolve and authorize the current recipient on the server for every request, since
+island requests bypass page middleware. Disable caching and prerendering for the personalized page
+and its island route, set `Cache-Control: private, no-store` for the page and its data source, and
+apply the same policy at the CDN. The renderer sets that header on its island response. Reload the
+app after an identity change to discard browser-side island HTML.
 
 ## Supported content and behavior
 

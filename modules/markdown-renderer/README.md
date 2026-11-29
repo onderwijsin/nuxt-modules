@@ -59,11 +59,87 @@ Import the module stylesheet in the consuming application's main CSS file after 
 </template>
 ```
 
-| Prop           | Type             | Default     | Description                                     |
-| -------------- | ---------------- | ----------- | ----------------------------------------------- |
-| `value`        | `string`         | `undefined` | Markdown or MDC source.                         |
-| `plugins`      | `ComarkPlugin[]` | `undefined` | Additional initialized Comark plugins.          |
-| `componentSet` | `string`         | `undefined` | Optional configured custom-component allowlist. |
+| Prop           | Type             | Default     | Description                                                     |
+| -------------- | ---------------- | ----------- | --------------------------------------------------------------- |
+| `value`        | `string`         | `undefined` | Markdown or MDC source.                                         |
+| `plugins`      | `ComarkPlugin[]` | `undefined` | Additional initialized Comark plugins.                          |
+| `componentSet` | `string`         | `undefined` | Optional configured custom-component allowlist.                 |
+| `server`       | `boolean`        | `false`     | Render static HTML inside a host `.server.vue` component.       |
+| `hydrate`      | `string[]`       | `undefined` | Registered block MDC component names to hydrate in server mode. |
+
+### Static Markdown and MDC in a server island
+
+Enable Nuxt component islands and use `server` inside a host-owned `.server.vue` component with a
+single root element. Use `componentIslands: true` for static HTML. To hydrate selected MDC blocks
+with Nuxt's Vite builder, use `selectiveClient: "deep"`, as in this example with
+`app/components/renderer/MarkdownCounter.vue`.
+[Nuxt server components](https://nuxt.com/docs/4.x/guide/concepts/server-components)
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ["@onderwijsin/nuxt-markdown-renderer"],
+  experimental: { componentIslands: { selectiveClient: "deep" } },
+  markdownRenderer: { componentSets: { article: ["MarkdownCounter", "MarkdownCallout"] } }
+});
+```
+
+```vue
+<!-- app/components/ArticleBody.server.vue -->
+<script setup lang="ts">
+import plugins from "~/markdown/plugins";
+
+const { documentKey } = defineProps<{ documentKey: string }>();
+const body = await useRequestFetch()<string>(
+  `/api/articles/${encodeURIComponent(documentKey)}/body`
+);
+</script>
+
+<template>
+  <article>
+    <MarkdownRenderer
+      server
+      :value="body"
+      component-set="article"
+      :plugins="plugins"
+      :hydrate="['MarkdownCounter']"
+    />
+  </article>
+</template>
+```
+
+```vue
+<!-- app/pages/articles/[documentKey].vue -->
+<script setup lang="ts">
+const route = useRoute();
+const documentKey = computed(() => String(route.params.documentKey));
+</script>
+
+<template>
+  <ArticleBody :document-key="documentKey" />
+</template>
+```
+
+Implement the example endpoint in the host app and return the document as Markdown text. The
+`~/markdown/plugins` file default-exports the host's initialized Comark plugins. Omit the import and
+`:plugins` binding to use the built-in plugins. Pass only a short public key to the host island
+because Nuxt puts its props in the GET URL. Load the Markdown and initialize plugins, including
+syntax highlighting, inside the island.
+
+`hydrate` applies to registered MDC components allowed by the current set. Use selected components
+as top-level blocks within the document. A component used inline or inside another block stays
+static for that document. The renderer preserves default and named slots as server-rendered HTML.
+Plain Markdown links remain anchors. Nuxt's island link navigation handles internal route links.
+
+For private documents, authorize each request in the host loader or endpoint. Island requests bypass
+page middleware. The renderer sends `Cache-Control: private, no-store` on the island response. Set
+the same header on the enclosing page and data source, and disable shared caching and prerendering
+for these routes, including `/__nuxt_island/**`. Reload the app when the viewer changes to discard
+cached island HTML in that browser session.
+
+Omit `server` to use the reactive renderer, including browser-side plugin execution.
+
+### Built-in MDC components
 
 The built-in MDC nodes are:
 

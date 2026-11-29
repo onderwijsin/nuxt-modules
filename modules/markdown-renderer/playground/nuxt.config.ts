@@ -4,6 +4,7 @@ export default defineNuxtConfig({
   extends: ["playground-layer"],
   modules: ["@onderwijsin/nuxt-markdown-renderer", "@nuxt/image"],
   css: ["~/assets/main.css"],
+  experimental: { componentIslands: { selectiveClient: "deep" } },
   markdownRenderer: {
     referenceConfig: { linkResolver: "~/utils/resolveReferencePath" },
     relatedItemListConfig: {
@@ -18,7 +19,8 @@ export default defineNuxtConfig({
         "MarkdownHero",
         "MarkdownItemList",
         "Reference"
-      ]
+      ],
+      serverDemo: ["MarkdownCallout", "MarkdownCounter"]
     },
     videoBaseUrl: "http://localhost:8055"
   },

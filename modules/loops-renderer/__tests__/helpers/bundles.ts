@@ -24,7 +24,7 @@ function readJavaScript(directory: string): string {
  * Reads the actual client and SSR JavaScript produced by the active Nuxt fixture.
  * @returns Client and server bundles for feature-inclusion regression assertions.
  */
-export function readRendererBundles(): string[] {
+export function readRendererBundles(): [client: string, server: string] {
   const nuxt = useTestContext().nuxt;
   if (!nuxt) throw new Error("Nuxt fixture context is unavailable");
   return [
