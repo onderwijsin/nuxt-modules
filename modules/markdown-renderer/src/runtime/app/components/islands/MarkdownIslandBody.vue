@@ -77,12 +77,13 @@ function createIslandWidget(tag: string) {
   const { componentSet } = props;
   return defineComponent({
     inheritAttrs: false,
-    async setup(_, { attrs, slots }) {
+    setup(_, { attrs, slots }) {
       const parent = getCurrentInstance();
       if (!parent) throw new Error("Markdown island slots require a Vue component instance.");
 
-      const slotHtml = Object.fromEntries(
-        await Promise.all(
+      return () => {
+        // Evaluate slots during render. The child setup waits for any async slot components.
+        const renderedSlots = Promise.all(
           Object.entries(slots).map(async ([name, slot]) => {
             const buffer: SSRBufferItem[] = [];
             // Render in the current Nuxt context. The span gives the client's static VNode
@@ -94,9 +95,14 @@ function createIslandWidget(tag: string) {
             );
             return [name, (await Promise.all(buffer.map(readSlotHtml))).join("")];
           })
-        )
-      );
-      return () => h(MarkdownIslandOutlet, { tag, componentSet, attributes: attrs, slotHtml });
+        );
+
+        const Widget = defineComponent(async () => {
+          const slotHtml = Object.fromEntries(await renderedSlots);
+          return () => h(MarkdownIslandOutlet, { tag, componentSet, attributes: attrs, slotHtml });
+        });
+        return h(Widget);
+      };
     }
   });
 }
