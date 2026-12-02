@@ -300,11 +300,17 @@ const resolveRelatedItemPath: ResolveRelatedItemPath = (item) => {
 export default resolveRelatedItemPath;
 ```
 
-Both callbacks are optional, synchronous, and receive the full selection. `mapItem` returns any
-`ItemListItem` fields except `to`; the source label remains the title unless overridden.
-`linkResolver` returns the `to` string, or `undefined` to keep a row unlinked. The `/runtime`
-entrypoint exports `RelatedItem`, `ItemListItem`, `MapRelatedItem`, and `ResolveRelatedItemPath`
-types. Callback code is bundled for SSR and client rendering; do not put secrets in it.
+Both callbacks are optional and receive the full selection. They can return a value or a promise.
+`mapItem` returns any `ItemListItem` fields except `to`. The source label remains the title unless
+the mapper supplies one. `linkResolver` returns the `to` string or `undefined` to keep a row
+unlinked. The `/runtime` entrypoint exports `RelatedItem`, `ItemListItem`, `MapRelatedItem`, and
+`ResolveRelatedItemPath`.
+
+SSR, including Markdown server islands, waits for the resolved rows. In client previews, the list
+shows source labels in order while lookups are pending. A rejected mapper falls back to the source
+label, and a rejected link resolver leaves that row unlinked. The other callback can still supply
+its result. Callback code runs on both the server and client. Keep credentials in server-side code
+and call an application endpoint for lookups that need them.
 
 Like `Reference`, this node resolves independently of component sets and is excluded from generic
 editor metadata because the CMS owns its selection UI. It accepts no additional attributes,
@@ -524,8 +530,9 @@ export default resolveReferencePath;
 ```
 
 The resolver receives `collection`, `item`, optional `label`, optional author-controlled `text`, and
-the optional Directus source snapshot `data`. Returning a string renders a Nuxt link; returning
-`undefined` keeps the display text unlinked. The module never guesses application routes.
+the optional Directus source snapshot `data`. It can return a path, `undefined`, or a promise of
+either. SSR and server islands wait for the result. Client previews show the display text while the
+lookup is pending. A rejected lookup or an `undefined` result leaves the text unlinked.
 
 An application can replace the built-in behavior with
 `app/components/<componentsDir>/MarkdownReference.vue`. It is still exposed to Markdown as

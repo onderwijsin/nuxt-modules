@@ -25,28 +25,30 @@ const selections: RelatedItem[] = [
 const defaultConfig = { mapItem, linkResolver };
 
 describe("related item mapping", () => {
-  it("keeps labels and source order without inventing links or snapshot mappings", () => {
-    expect(mapRelatedItems(selections, defaultConfig)).toEqual([
+  it("keeps labels and source order without inventing links or snapshot mappings", async () => {
+    expect(await mapRelatedItems(selections, defaultConfig)).toEqual([
       { title: "Becoming a teacher", to: undefined },
       { title: "Teaching traineeship", to: undefined }
     ]);
-    expect(mapRelatedItems([], defaultConfig)).toEqual([]);
+    expect(await mapRelatedItems([], defaultConfig)).toEqual([]);
   });
 
-  it("maps snapshots and resolves links with the full selection, including numeric IDs", () => {
+  it("maps snapshots and resolves links with the full selection, including numeric IDs", async () => {
     const linkResolver = vi.fn((item: RelatedItem) =>
       item.collection === "articles"
         ? `/articles/${String(item.data?.slug)}`
         : `/programs/${item.item}`
     );
     expect(
-      mapRelatedItems(selections, {
+      await mapRelatedItems(selections, {
         mapItem(item) {
           if (item.collection === "articles") {
-            return {
+            const fields = {
               description: String(item.data?.summary),
-              image: `/assets/${String(item.data?.image)}`
+              image: `/assets/${String(item.data?.image)}`,
+              snapshot: item.data
             };
+            return fields;
           }
           return {
             title: "Traineeship",
@@ -74,9 +76,27 @@ describe("related item mapping", () => {
     expect(selections[0]?.data?.image).toBe("image-uuid");
   });
 
-  it("allows missing snapshots and leaves unsupported selections unlinked", () => {
+  it("allows missing snapshots and leaves unsupported selections unlinked", async () => {
     expect(
-      mapRelatedItems([{ collection: "pages", item: 0 }], { linkResolver: () => undefined })
+      await mapRelatedItems([{ collection: "pages", item: 0 }], { linkResolver: () => undefined })
     ).toEqual([{ title: undefined, to: undefined }]);
+  });
+
+  it("falls back only for the callback that rejects", async () => {
+    await expect(
+      mapRelatedItems(selections, {
+        async mapItem(item) {
+          if (item.collection === "articles") throw new Error("Image lookup failed");
+          return { title: undefined, description: "24 months" };
+        },
+        async linkResolver(item) {
+          if (item.collection === "programs") throw new Error("Link lookup failed");
+          return "/articles/becoming-a-teacher";
+        }
+      })
+    ).resolves.toEqual([
+      { title: "Becoming a teacher", to: "/articles/becoming-a-teacher" },
+      { title: "Teaching traineeship", description: "24 months", to: undefined }
+    ]);
   });
 });

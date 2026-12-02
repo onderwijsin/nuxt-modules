@@ -18,7 +18,6 @@ describe("MarkdownRenderer in a host-owned island", async () => {
       "Count 0",
       "Default slot proof",
       "Named slot proof",
-      'href="/target?ref=7"',
       'src="https://media.example.com/clip.mp4"',
       "shiki-themes"
     ]) {
@@ -27,6 +26,22 @@ describe("MarkdownRenderer in a host-owned island", async () => {
     expect(body).not.toContain("Excluded component rendered");
     expect(body).toMatch(/<a[^>]+href="\/target"[^>]+data-internal/u);
     expect(body.match(/data-island-component=/gu)).toHaveLength(1);
+  });
+
+  it("awaits both link resolvers and gallery mapping in the island HTML", async () => {
+    const response = await fetch("/article");
+    expect(response.status).toBe(200);
+    const body = (await response.text()).split('<script type="application/json"')[0] ?? "";
+
+    expect(body).toContain('href="/target?ref=7"');
+    expect(body).toContain("<span>Unlinked reference</span>");
+    expect(body).toContain('href="/target?project=17"');
+    expect(body).toContain('src="/assets/8f8c2196-f16b-4ee3-a73d-7febe356c28b"');
+    expect(body).toContain("Unlinked related page");
+    expect(body).not.toContain('href="/target?project=8"');
+    expect(body.indexOf("Project with a gallery")).toBeLessThan(
+      body.indexOf("Unlinked related page")
+    );
   });
 
   it("loads long documents independently for each viewer", async () => {

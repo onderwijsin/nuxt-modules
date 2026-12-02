@@ -32,13 +32,14 @@ type ResolveReferencePath = (
   label?: string,
   text?: string,
   data?: Record<string, unknown>
-) => string | undefined;
+) => string | undefined | Promise<string | undefined>;
 ```
 
-Set `markdownRenderer.referenceConfig.linkResolver` to the resolver file path. The resolver is
-synchronous and default-exported from that file. It receives the collection, item, source label,
-author text, and optional snapshot. Return a non-empty route or URL to render a link; return
-`undefined` for unsupported collections.
+Set `markdownRenderer.referenceConfig.linkResolver` to the resolver file path. Default-export a
+function that receives the collection, item, source label, author text, and optional snapshot.
+Return a route, `undefined`, or a promise of either. SSR and Markdown server islands wait for the
+result. Client previews show plain text while a lookup is pending. Rejections and `undefined`
+results leave the text unlinked.
 
 ```ts
 // app/utils/resolveReferencePath.ts
@@ -65,8 +66,8 @@ export default defineNuxtConfig({
 ```
 
 The previous top-level `resolveReferencePath` option is removed and rejected by validation. Migrate
-its path into `referenceConfig.linkResolver`; the resolver function signature and persisted content
-are unchanged. This is a breaking configuration change intentionally released as a minor.
+its path into `referenceConfig.linkResolver`. This is a breaking configuration change intentionally
+released as a minor.
 
 For different presentation, create `app/components/renderer/MarkdownReference.vue` (or the
 configured renderer directory). It replaces the built-in while keeping stored `:Reference` syntax.

@@ -1,3 +1,4 @@
+import { attempt } from "@onderwijsin/nuxt-module-utils/shared";
 import type {
   ItemListItem,
   MapRelatedItem,
@@ -14,10 +15,22 @@ import type {
 export function mapRelatedItems(
   items: RelatedItem[],
   config: { mapItem?: MapRelatedItem; linkResolver?: ResolveRelatedItemPath }
-): ItemListItem[] {
-  return items.map((item) => ({
-    title: item.label,
-    ...config.mapItem?.(item),
-    to: config.linkResolver?.(item)
-  }));
+): Promise<ItemListItem[]> {
+  return Promise.all(
+    items.map(async (item) => {
+      const [mapped, link] = await Promise.all([
+        attempt(() => config.mapItem?.(item)),
+        attempt(() => config.linkResolver?.(item))
+      ]);
+      const fields = mapped.data;
+      return {
+        title: fields?.title ?? item.label,
+        description: fields?.description,
+        image: fields?.image,
+        icon: fields?.icon,
+        external: fields?.external,
+        to: link.data ?? undefined
+      };
+    })
+  );
 }

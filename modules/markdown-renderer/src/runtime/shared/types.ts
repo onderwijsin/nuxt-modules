@@ -27,10 +27,14 @@ export interface ItemListItem {
 }
 
 /** Maps a CMS selection to display fields; the title defaults to the source label. */
-export type MapRelatedItem = (item: RelatedItem) => Omit<ItemListItem, "to">;
+export type MapRelatedItem = (
+  item: RelatedItem
+) => Omit<ItemListItem, "to"> | Promise<Omit<ItemListItem, "to">>;
 
 /** Resolves a CMS selection's destination, or leaves the row unlinked. */
-export type ResolveRelatedItemPath = (item: RelatedItem) => string | undefined;
+export type ResolveRelatedItemPath = (
+  item: RelatedItem
+) => string | undefined | Promise<string | undefined>;
 
 export type ResolveReferencePath = (
   collection: string,
@@ -38,4 +42,4 @@ export type ResolveReferencePath = (
   label?: string,
   text?: string,
   data?: Record<string, unknown>
-) => string | undefined;
+) => string | undefined | Promise<string | undefined>;

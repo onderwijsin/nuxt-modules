@@ -24,6 +24,22 @@ Named slot proof
 
 :Reference{collection="pages" item="7" label="Reference proof"}
 
+:Reference{collection="pages" item="unavailable" label="Unlinked reference"}
+
+::RelatedItemList
+---
+items:
+  - collection: projects
+    item: 17
+    label: Project with a gallery
+    data:
+      images: [42]
+  - collection: pages
+    item: 8
+    label: Unlinked related page
+---
+::
+
 :video{src="clip.mp4" controls preload="none"}
 
 \`\`\`js
