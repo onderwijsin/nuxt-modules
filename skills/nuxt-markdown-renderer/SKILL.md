@@ -61,6 +61,9 @@ export default defineNuxtConfig({
 @import "@onderwijsin/nuxt-markdown-renderer";
 ```
 
+The module stylesheet makes YouTube and Vimeo player iframes in Markdown fill the content width at
+16:9, with corners that follow the Nuxt UI radius. This includes YouTube's privacy-enhanced player.
+
 ```vue
 <script setup lang="ts">
 const content = "# Welcome\n\nRead **Markdown** and MDC in your Nuxt application.";

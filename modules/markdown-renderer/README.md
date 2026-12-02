@@ -368,6 +368,9 @@ sandboxed or local client intentionally sends an opaque origin.
 
 ## Video sources and plugins
 
+The module stylesheet makes YouTube and Vimeo player iframes in Markdown fill the content width at
+16:9, with corners that follow the Nuxt UI radius. This includes YouTube's privacy-enhanced player.
+
 Set `markdownRenderer.videoBaseUrl` to an absolute URL to prefix relative `video` sources:
 
 ```md

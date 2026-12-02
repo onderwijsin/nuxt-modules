@@ -613,6 +613,12 @@ async function runFocusedAssertions(port, profile, directusMock, sentryV11) {
       throw new Error("Packed Markdown renderer did not prefix the relative video source.");
     if (
       layer === "markdown-renderer" &&
+      (!page.includes('<iframe src="https://www.youtube-nocookie.com/embed/packed-example"') ||
+        !page.includes('<iframe src="https://player.vimeo.com/video/12345"'))
+    )
+      throw new Error("Packed Markdown renderer did not render the video iframes.");
+    if (
+      layer === "markdown-renderer" &&
       !page.includes('<span id="existing-fragment" class="markdown-anchor"></span>')
     )
       throw new Error("Packed Markdown renderer did not render the fragment anchor.");

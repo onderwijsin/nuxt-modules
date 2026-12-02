@@ -5,3 +5,18 @@
   display: block;
   scroll-margin-top: 100px;
 }
+
+.comark-content
+  iframe:is(
+    [src^="https://www.youtube.com/embed/"],
+    [src^="https://www.youtube-nocookie.com/embed/"],
+    [src^="https://player.vimeo.com/video/"],
+    [src^="//www.youtube.com/embed/"],
+    [src^="//www.youtube-nocookie.com/embed/"],
+    [src^="//player.vimeo.com/video/"]
+  ) {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: calc(var(--ui-radius) * 3);
+}
