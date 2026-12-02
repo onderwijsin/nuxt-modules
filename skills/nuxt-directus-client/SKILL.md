@@ -148,6 +148,14 @@ that the proxy exposes and the optional asset cache keys. It does not vary on `O
 Cache-disabled asset requests use a streaming proxy. Cached delivery is application-scoped and
 anonymous-only; session-backed asset responses always receive `Cache-Control: private, no-store`.
 
+With a global Nuxt Image Directus provider, render protected avatars as
+`<UAvatar :as="{ img: 'img' }" :src="avatarUrl" />`. Set `avatarUrl` to the same-origin proxy URL,
+built from `useRuntimeConfig().public.directusClient.assets.path` and the encoded file ID. The path
+defaults to `/_directus/assets` and reflects a custom `client.assets.path`. Enable auth and the
+asset proxy, and set `client.assets.publicOnly` to `false` so the image request can use the session
+cookie. `client.assets.url` controls the proxy's upstream base. Public images can continue through
+the Nuxt Image provider configured by `image.directus.baseURL`.
+
 Asset-cache pruning is disabled by default. Enable `client.assets.cache.prune.enabled` for backends
 without reliable physical TTLs; request-triggered cleanup is backgrounded and throttled. For the
 resolved configuration is `{ enabled: false, onRequest: true, interval: 3600 }`. For scheduled

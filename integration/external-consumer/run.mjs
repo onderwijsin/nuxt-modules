@@ -3,6 +3,7 @@
  * The artifact manifest is the profile source of truth; internal workspace dependencies cannot
  * fall back to the registry.
  */
+import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import {
   cpSync,
@@ -43,6 +44,12 @@ const sentrySdkVersion = process.argv
 const markdownRuntimeRegression = process.argv.includes("--markdown-runtime-regression");
 const markdownDocumentsPrefix = process.argv.includes("--markdown-documents-prefix");
 const directusDisabled = process.argv.includes("--directus-disabled");
+const directusImageAssets = process.argv
+  .find((argument) => argument.startsWith("--directus-image-assets="))
+  ?.slice("--directus-image-assets=".length);
+const customDirectusAssets = directusImageAssets === "custom";
+const directusAssetPath = customDirectusAssets ? "/media/directus" : "/_directus/assets";
+const upstreamAssetPath = customDirectusAssets ? "/private-assets" : "/assets";
 const fixtureDirectory = join(import.meta.dirname, "fixture");
 const consumerEnvironment = {
   ...process.env,
@@ -210,10 +217,20 @@ async function startDirectusMock() {
           data: {
             id: "external-user",
             email: "external@example.test",
+            avatar: "external-avatar",
             role: { id: "external-role", name: "Editor" }
           }
         })
       );
+      return;
+    }
+    if (request.url === `${upstreamAssetPath}/external-avatar`) {
+      if (request.headers.authorization === "Bearer external-access") {
+        response.writeHead(200, { "content-type": "image/svg+xml" });
+        response.end('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>');
+      } else {
+        response.writeHead(403).end();
+      }
       return;
     }
     if (request.url?.startsWith("/auth/logout")) {
@@ -250,6 +267,43 @@ async function readJson(response, assertion) {
   if (!assertion(body))
     throw new Error(`External consumer assertion failed: ${JSON.stringify(body)}`);
   return body;
+}
+
+/**
+ * Checks that native avatars use the session-backed proxy alongside provider-generated images.
+ * @param {string} origin - Origin of the temporary consumer.
+ * @param {string} cookie - Sealed cookie from a Directus login.
+ * @returns {Promise<void>} Resolves after checking markup and the protected image response.
+ */
+async function checkDirectusImageAssets(origin, cookie) {
+  const headers = { cookie };
+  const html = await (await waitForResponse(`${origin}/directus-avatars`, { headers })).text();
+  const protectedImage = html.match(/<img\b[^>]*\balt="Protected avatar"[^>]*>/u)?.[0] ?? "";
+  const publicImage = html.match(/<img\b[^>]*\balt="Public avatar"[^>]*>/u)?.[0] ?? "";
+  const protectedSrc = protectedImage.match(/\ssrc="([^"]+)"/u)?.[1];
+  assert.equal(protectedSrc, `${directusAssetPath}/external-avatar`);
+  assert.doesNotMatch(protectedImage, /\ssrcset=/u);
+
+  const publicSrc = publicImage.match(/\ssrc="([^"]+)"/u)?.[1];
+  const publicSrcset = publicImage.match(/\ssrcset="([^"]+)"/u)?.[1];
+  assert.ok(publicSrcset, "The public avatar should have a provider-generated srcset.");
+  for (const source of [publicSrc, ...publicSrcset.split(",").map((entry) => entry.trim())]) {
+    assert.ok(
+      source?.startsWith("https://assets.example.test/assets/public-avatar?"),
+      `Unexpected public avatar URL ${source}`
+    );
+  }
+
+  const assetUrl = new URL(protectedSrc, origin);
+  const guest = await fetch(assetUrl, { signal: AbortSignal.timeout(5_000) });
+  assert.equal(guest.status, 403);
+  await guest.body?.cancel();
+
+  const authenticated = await fetch(assetUrl, { headers, signal: AbortSignal.timeout(5_000) });
+  assert.equal(authenticated.status, 200);
+  assert.equal(authenticated.headers.get("content-type"), "image/svg+xml");
+  assert.equal(authenticated.headers.get("cache-control"), "private, no-store");
+  assert.match(await authenticated.text(), /^<svg\b/u);
 }
 
 /**
@@ -610,6 +664,8 @@ async function runFocusedAssertions(port, profile, directusMock, sentryV11) {
       throw new Error(
         `Packed Directus current-user request count changed unexpectedly: ${directusMock.state.userRequests}`
       );
+    if (directusImageAssets)
+      await checkDirectusImageAssets(`http://127.0.0.1:${port}`, sessionCookie);
     for (const authenticated of [false, true]) {
       const previewResponse = await waitForResponse(
         `http://127.0.0.1:${port}/_directus/proxy/items/preview-regression?version=draft`,
@@ -640,7 +696,7 @@ async function runFocusedAssertions(port, profile, directusMock, sentryV11) {
  */
 async function runFullAssertions(port, profile) {
   if (profile.modules.includes("@onderwijsin/nuxt-directus-client")) {
-    const response = await fetch(`http://127.0.0.1:${port}/_directus/assets/packed-regression`, {
+    const response = await fetch(`http://127.0.0.1:${port}${directusAssetPath}/packed-regression`, {
       signal: AbortSignal.timeout(5_000)
     });
     const body = await response.text();
@@ -710,6 +766,17 @@ export async function main() {
     }
   }
   const profile = getProfile(manifest);
+  if (directusImageAssets !== undefined) {
+    if (directusImageAssets !== "default" && directusImageAssets !== "custom")
+      throw new Error("--directus-image-assets must be default or custom.");
+    if (!profile.modules.includes("@onderwijsin/nuxt-directus-client") || directusDisabled)
+      throw new Error(
+        "--directus-image-assets requires the enabled packed Directus client module."
+      );
+    consumerEnvironment.DIRECTUS_EXTERNAL_IMAGE_ASSETS = "true";
+  }
+  // Match the Nuxt Image version that reproduced #413 in the isolated consumer.
+  const directusImageDependencies = directusImageAssets ? { "@nuxt/image": "2.2.1" } : {};
   const hasModuleUtils = profile.packageNames.includes("@onderwijsin/nuxt-module-utils");
   if (moduleUtilsCompatibility && !hasModuleUtils)
     throw new Error("--module-utils-compatibility requires the packed module utilities package.");
@@ -752,6 +819,10 @@ export async function main() {
   const directusMock = await startDirectusMock();
   consumerEnvironment.DIRECTUS_EXTERNAL_URL = directusMock.url;
   consumerEnvironment.NUXT_DIRECTUS_CLIENT_BASE_URL = directusMock.url;
+  if (customDirectusAssets) {
+    consumerEnvironment.DIRECTUS_EXTERNAL_ASSET_PATH = directusAssetPath;
+    consumerEnvironment.DIRECTUS_EXTERNAL_ASSET_URL = `${directusMock.url}${upstreamAssetPath}`;
+  }
   try {
     // The temporary directory is outside the workspace: this validates packed output rather
     // than accidentally resolving workspace symlinks or source files.
@@ -762,7 +833,7 @@ export async function main() {
     );
     writeFileSync(
       join(consumerDirectory, "package.json"),
-      `${JSON.stringify({ name: "external-nuxt-consumer", private: true, type: "module", packageManager: "pnpm@11.13.1", dependencies: { nuxt: nuxtVersion, ...peerDependencies, ...moduleUtilsDependencies, ...llmsDependencies, ...vueuseDependencies, ...themeDependencies, ...(sharedRuntimeRegression ? { vue: "3.5.40", "@nuxt/ui": "4.10.0", pinia: "4.0.2" } : {}), ...(markdownRuntimeRegression ? { vue: "3.5.40", "@nuxt/ui": "4.10.0", "@comark/nuxt": "0.6.2", "@comark/vue": "0.6.2", comark: "0.6.2" } : {}), ...packedDependencies } }, null, 2)}\n`
+      `${JSON.stringify({ name: "external-nuxt-consumer", private: true, type: "module", packageManager: "pnpm@11.13.1", dependencies: { nuxt: nuxtVersion, ...peerDependencies, ...moduleUtilsDependencies, ...llmsDependencies, ...vueuseDependencies, ...themeDependencies, ...directusImageDependencies, ...(sharedRuntimeRegression ? { vue: "3.5.40", "@nuxt/ui": "4.10.0", pinia: "4.0.2" } : {}), ...(markdownRuntimeRegression ? { vue: "3.5.40", "@nuxt/ui": "4.10.0", "@comark/nuxt": "0.6.2", "@comark/vue": "0.6.2", comark: "0.6.2" } : {}), ...packedDependencies } }, null, 2)}\n`
     );
     writeFileSync(
       join(consumerDirectory, "pnpm-workspace.yaml"),

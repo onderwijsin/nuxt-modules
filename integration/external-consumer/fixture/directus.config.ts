@@ -8,11 +8,12 @@ export default defineDirectusConfig({
       enabled: true,
       user: {
         enabled: true,
-        fields: ["id", "email", { role: ["id", "name"] }],
+        fields: ["id", "email", "avatar", { role: ["id", "name"] }],
         mapper: (user) => ({
           id: user.id,
           email: user.email,
           displayName: user.email,
+          avatarId: typeof user.avatar === "string" ? user.avatar : null,
           role: typeof user.role === "object" ? (user.role?.name ?? null) : null
         })
       }

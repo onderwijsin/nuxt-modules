@@ -247,6 +247,40 @@ anonymous public responses participate in the application-scoped asset cache. If
 the current session, its response is marked `Cache-Control: private, no-store` for downstream
 clients.
 
+### Protected avatars with Nuxt Image
+
+When `image.provider` is `directus`, Nuxt Image prefixes its sources with `image.directus.baseURL`.
+For a session-protected avatar, use `UAvatar` with `:as="{ img: 'img' }"` and give it a same-origin
+asset proxy URL. The native image request carries the session cookie. Enable `client.auth.enabled`
+and `client.assets.enabled`, and set `client.assets.publicOnly` to `false`. Public images can
+continue to use the configured Nuxt Image provider.
+[Nuxt UI Avatar](https://ui.nuxt.com/docs/components/avatar) and
+[Nuxt Image Directus provider](https://nuxt.com/modules/image/providers/directus).
+
+For example, select `avatar` in `client.auth.user.fields` and have the current-user mapper expose
+its file ID as `avatarId`. The public runtime path supports both the default `/_directus/assets` and
+a custom `client.assets.path`.
+
+```vue
+<script setup lang="ts">
+const { user } = useDirectusUser();
+const assetPath = useRuntimeConfig().public.directusClient.assets.path;
+const avatarSrc = computed(() =>
+  user.value?.avatarId ? `${assetPath}/${encodeURIComponent(user.value.avatarId)}` : undefined
+);
+</script>
+
+<template>
+  <UAvatar :as="{ img: 'img' }" :src="avatarSrc" alt="Your avatar" />
+</template>
+```
+
+If the mapper already produces a same-origin `avatarUrl`, bind that URL directly to `src`.
+`client.assets.url` controls the proxy's upstream asset base. Set `image.directus.baseURL`
+independently for public images.
+
+### Asset-cache pruning
+
 Pruning is opt-in for storage backends that do not reliably expire entries. Request-triggered
 pruning runs in the background and is throttled by `client.assets.cache.prune.interval`; it never
 blocks asset delivery. The package also exports an optional Nitro task for consumers to register

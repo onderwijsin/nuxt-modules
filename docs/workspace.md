@@ -215,6 +215,11 @@ Both exercise the public server declarations, root mapping, dynamic documents an
 routes. The Markdown Documents consumer also installs the catalog-pinned Nuxt LLMS version used by
 its playground and checks section links and full Markdown content in both generated LLMS files.
 
+Use `--directus-image-assets=default` and `--directus-image-assets=custom` with the packed Directus
+Client dependency set to check the native `UAvatar` integration with Nuxt Image 2.2.1. Both modes
+check same-origin session-backed images alongside a separate public image host. The custom mode sets
+both `client.assets.path` and `client.assets.url`.
+
 Use `--shared-runtime-regression` to check every packed module’s declared peers against the
 application installation, with a Vue patch different from the workspace pin. The consumer explicitly
 installs its feature peers at their catalog-pinned development versions and verifies that the
