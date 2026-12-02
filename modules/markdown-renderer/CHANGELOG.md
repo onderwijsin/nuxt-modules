@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.0
+
+### Minor Changes
+
+- 1a73f28: Reference and related-item link resolvers and related-item mappers can now return promises. Use
+  an async mapper to resolve gallery junction IDs to file UUIDs before building thumbnail URLs.
+  Existing callback paths and synchronous callbacks require no migration.
+
+  SSR and Markdown server islands wait for the lookups. Client previews show source labels or text
+  while lookups are pending. Rejected mappers keep the source label, and rejected link lookups leave
+  the content unlinked. Typecheck and build your application, then verify the affected Markdown in
+  server rendering and the client preview.
+
+### Patch Changes
+
+- 1a73f28: YouTube and Vimeo player iframes in Markdown now fill the content width at 16:9 and use the
+  Nuxt UI theme radius. This includes YouTube's privacy-enhanced player.
+
+  Applications that already import the module stylesheet get the update automatically. Verify an
+  embedded video at both narrow and wide viewport widths after upgrading.
+
 ## 0.5.0
 
 ### Minor Changes

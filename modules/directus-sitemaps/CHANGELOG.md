@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.10
+
+### Patch Changes
+
+- Updated dependencies [1a73f28]
+- Updated dependencies [1a73f28]
+  - @onderwijsin/nuxt-directus-client@0.13.0
+
 ## 0.3.9
 
 ### Patch Changes

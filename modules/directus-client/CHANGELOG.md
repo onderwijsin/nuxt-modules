@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.13.0
+
+### Minor Changes
+
+- 1a73f28: Guest invitation pages can call `await useDirectusAuth().acceptInvite(token, password)` to accept a
+  Directus invitation and set the invitee's initial password. Applications can replace their custom
+  same-origin invitation handler with this method and keep their own sign-in and navigation flow.
+  Read expected rejections with `useDirectusError`. Existing consumers need no migration.
+
+  Typecheck and build the application, then verify invitation acceptance and rejection as a guest.
+
+- 1a73f28: Import `isDirectusPreviewUrl` from `@onderwijsin/nuxt-directus-client/runtime` to detect the preview
+  flag before route state is available in app code or Nitro. Pass the URL query string and public
+  Directus client preview options. The check respects custom preview keys and returns `true` when
+  preview is enabled and at least one flag value is `true`.
+
+  Existing applications need no migration. To adopt the helper, typecheck and build the application,
+  then verify the caller on an ordinary URL and a URL with the configured preview flag.
+
 ## 0.12.6
 
 ### Patch Changes
