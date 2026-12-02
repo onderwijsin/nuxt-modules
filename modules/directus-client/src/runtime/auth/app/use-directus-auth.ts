@@ -28,6 +28,7 @@ export interface DirectusAuthFacade {
   readonly logout: () => Promise<void>;
   readonly passwordRequest: (email: string, meta?: DirectusAuthRequestMeta) => Promise<void>;
   readonly passwordReset: (token: string, password: string) => Promise<void>;
+  readonly acceptInvite: (token: string, password: string) => Promise<void>;
   readonly requestMagicLink: (email: string, meta?: DirectusAuthRequestMeta) => Promise<void>;
   readonly redeemMagicLink: (token: string, otp?: string) => Promise<void>;
 }
@@ -145,6 +146,20 @@ export function useDirectusAuth(): DirectusAuthFacade {
   };
 
   /**
+   * Accepts a Directus invitation and sets the invitee's initial password.
+   * @param token - Directus invitation token.
+   * @param password - Initial password.
+   */
+  const acceptInvite = async (token: string, password: string): Promise<void> => {
+    await requestFetch("/_directus/auth/accept-invite", {
+      method: "POST",
+      body: { inviteToken: token, password },
+      redirect: "error",
+      retry: 0
+    });
+  };
+
+  /**
    * Requests a Directus magic-link email.
    * @param email - Email address receiving the magic link.
    * @param meta - Optional browser authentication metadata.
@@ -191,6 +206,7 @@ export function useDirectusAuth(): DirectusAuthFacade {
     logout,
     passwordRequest,
     passwordReset,
+    acceptInvite,
     requestMagicLink,
     redeemMagicLink
   };

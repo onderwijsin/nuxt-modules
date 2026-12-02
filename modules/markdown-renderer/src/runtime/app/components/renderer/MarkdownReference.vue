@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { attempt } from "@onderwijsin/nuxt-module-utils/shared";
 import { computed } from "vue";
 
 import resolveReferencePath from "#markdown-renderer/reference-resolver";
+import type { ResolveReferencePath } from "../../../shared/types";
+import { useMarkdownCallbackData } from "../../composables/use-markdown-callback-data";
 
 const props = defineProps<{
   /** Directus collection name. */
@@ -19,9 +22,18 @@ const props = defineProps<{
 }>();
 
 const displayText = computed(() => props.text ?? props.label ?? "");
-const path = computed(() =>
-  resolveReferencePath(props.collection, props.item, props.label, props.text, props.data)
-);
+const referenceArgs = (): Parameters<ResolveReferencePath> => [
+  props.collection,
+  props.item,
+  props.label,
+  props.text,
+  props.data
+];
+const link = useMarkdownCallbackData(async () => {
+  const { data: path } = await attempt(() => resolveReferencePath(...referenceArgs()));
+  return { path };
+}, referenceArgs);
+const path = computed(() => link.value?.path);
 </script>
 
 <template>

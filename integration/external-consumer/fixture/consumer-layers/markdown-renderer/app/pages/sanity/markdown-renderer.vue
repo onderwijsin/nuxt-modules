@@ -3,6 +3,9 @@ import { shallowRef } from "vue";
 
 const content = shallowRef("Some content");
 const anchor = '::MarkdownAnchor{id="existing-fragment"}\n::';
+const videoEmbeds = `<iframe src="https://www.youtube-nocookie.com/embed/packed-example" width="560" height="315" loading="lazy"></iframe>
+
+<iframe src="https://player.vimeo.com/video/12345" width="640" height="360" loading="lazy"></iframe>`;
 const itemList = `::MarkdownItemList
 ---
 divide: true
@@ -46,6 +49,7 @@ const { data } = await useFetch("/api/sanity/markdown-renderer");
       component-set="sanity"
     />
     <MarkdownRenderer value=':video{src="clip.mp4" controls}' />
+    <MarkdownRenderer :value="videoEmbeds" />
     <p :data-sanity="layerName">{{ data }}</p>
   </div>
 </template>

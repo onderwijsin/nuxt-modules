@@ -1,7 +1,18 @@
+const checkDirectusImages = process.env.DIRECTUS_EXTERNAL_IMAGE_ASSETS === "true";
+
 export default defineNuxtConfig({
   // Keep the shared config module before the client module so executable mapper config is
   // available while the client registers its server runtime.
-  modules: ["@onderwijsin/nuxt-directus-config", "@onderwijsin/nuxt-directus-client"],
+  modules: [
+    ...(checkDirectusImages ? ["@nuxt/image"] : []),
+    "@onderwijsin/nuxt-directus-config",
+    "@onderwijsin/nuxt-directus-client"
+  ],
+  ...(checkDirectusImages
+    ? {
+        image: { provider: "directus", directus: { baseURL: "https://assets.example.test/assets" } }
+      }
+    : {}),
   nitro: {
     storage: {
       "directus-auth-refresh": { driver: "memory" }
@@ -19,7 +30,9 @@ export default defineNuxtConfig({
       },
       assets: {
         enabled: true,
-        publicOnly: true,
+        path: process.env.DIRECTUS_EXTERNAL_ASSET_PATH,
+        url: process.env.DIRECTUS_EXTERNAL_ASSET_URL,
+        publicOnly: !checkDirectusImages,
         cache: { enabled: true, storage: "directus-assets", maxAge: 60 }
       }
     }

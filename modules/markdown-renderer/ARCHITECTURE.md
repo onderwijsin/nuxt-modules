@@ -35,8 +35,12 @@ references, consumers own validation at their CMS/content ingestion boundary. Th
 and `relatedItemListConfig` options are strict objects of optional callback paths. Both use
 `linkResolver`; the related-list object also accepts `mapItem`. Module setup resolves each path
 through Nuxt Kit and aliases it to its default-exported callback, with built-in fallbacks for
-omitted paths. Callbacks run in both SSR and client code. The default keeps labels and leaves rows
-unlinked. The old flat `resolveReferencePath` and `relatedItemList` options are rejected. Like
+omitted paths. Callbacks may return values or promises. `use-markdown-callback-data.ts` uses Nuxt
+async data to await results in SSR and islands, hydrate from those results, and refresh after prop
+changes in client previews. The related-item mapper contributes only fields used to render the row
+to the hydration payload. Nuxt deduplicates overlapping resolutions by keeping the latest result.
+The renderers keep labels and leave links unset while results are pending or when their callbacks
+fail. The old flat `resolveReferencePath` and `relatedItemList` options are rejected. Like
 `Reference`, this CMS-owned node bypasses component sets and is excluded from editor metadata. The
 metadata source bundle includes shared types so imported `MarkdownItemList` prop types still resolve
 when parsing packaged sources.

@@ -61,6 +61,9 @@ export default defineNuxtConfig({
 @import "@onderwijsin/nuxt-markdown-renderer";
 ```
 
+The module stylesheet makes YouTube and Vimeo player iframes in Markdown fill the content width at
+16:9, with corners that follow the Nuxt UI radius. This includes YouTube's privacy-enhanced player.
+
 ```vue
 <script setup lang="ts">
 const content = "# Welcome\n\nRead **Markdown** and MDC in your Nuxt application.";
@@ -102,9 +105,9 @@ hydration examples.
   metadata HTTP response uses `props` keyed by Vue prop names.
 - Configure callback file paths inside `referenceConfig` and `relatedItemListConfig`. Both accept
   `linkResolver`; the related-list object also accepts `mapItem`. Each file default-exports a
-  function. The removed flat `resolveReferencePath` and `relatedItemList` options are rejected.
-  Migrate existing references to `referenceConfig.linkResolver`; this breaking change is
-  intentionally a minor release.
+  function that may return a value or a promise. The removed flat `resolveReferencePath` and
+  `relatedItemList` options are rejected. Migrate existing references to
+  `referenceConfig.linkResolver`; this breaking change is intentionally a minor release.
 - Special editor inputs (`image`, `video`, `url`, `icon`) require inferred string props, including
   nested fields. Icon inputs require a non-empty `collections` array.
 - The metadata endpoint is public. `corsOrigin` controls browser access and provides no

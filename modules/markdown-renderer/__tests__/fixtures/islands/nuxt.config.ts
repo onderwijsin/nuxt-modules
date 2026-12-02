@@ -15,6 +15,10 @@ export default defineNuxtConfig({
   markdownRenderer: {
     componentSets: { base: ["MarkdownCounter", "MarkdownCallout"] },
     referenceConfig: { linkResolver: "~/resolve-reference" },
+    relatedItemListConfig: {
+      mapItem: "~/map-related-item",
+      linkResolver: "~/resolve-related-item"
+    },
     videoBaseUrl: "https://media.example.com/"
   }
 });

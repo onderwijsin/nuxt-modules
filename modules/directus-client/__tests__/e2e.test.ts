@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { $fetch, fetch, setupFixture, url } from "../../../packages/test-utils/src";
+import { useDirectusError } from "../src/runtime/errors/use-directus-error";
 import { MockDirectus } from "./helpers/mock-directus";
 
 describe("Directus client and server composables", async () => {
@@ -17,6 +18,16 @@ describe("Directus client and server composables", async () => {
 
   function requestSession(cookie: string): Promise<Response> {
     return fetch(url("/_directus/auth/session"), { headers: { cookie } });
+  }
+
+  function requestInvite(
+    input: Record<string, unknown> = { inviteToken: "invite-token", password: "initial-password" }
+  ): Promise<Response> {
+    return fetch(url("/_directus/auth/accept-invite"), {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: new URL(url("/")).origin },
+      body: JSON.stringify(input)
+    });
   }
 
   async function loginWithAccessToken(expires = 1, email = "user@example.test"): Promise<string> {
@@ -453,6 +464,7 @@ describe("Directus client and server composables", async () => {
     "/_directus/auth/logout",
     "/_directus/auth/password-request",
     "/_directus/auth/password-reset",
+    "/_directus/auth/accept-invite",
     "/_directus/auth/magic-links/request",
     "/_directus/auth/magic-links/redeem"
   ])("rejects cross-origin authentication mutations at %s", async (route) => {
@@ -469,6 +481,65 @@ describe("Directus client and server composables", async () => {
         headers: { origin: new URL(url("/")).origin }
       })
     ).resolves.toBeUndefined();
+  });
+
+  it("accepts a guest invitation using only the token and password upstream", async () => {
+    const response = await requestInvite({
+      inviteToken: "invite-token",
+      password: "initial-password",
+      redirect: "https://example.test/after-invite"
+    });
+
+    expect(response.status, await response.clone().text()).toBe(204);
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(response.headers.get("location")).toBeNull();
+    await expect(response.text()).resolves.toBe("");
+    expect(upstream.inviteAcceptRequests).toEqual([
+      { body: { token: "invite-token", password: "initial-password" } }
+    ]);
+  });
+
+  it("rejects invalid invitation input before requesting Directus", async () => {
+    const response = await requestInvite({ inviteToken: "", password: "x".repeat(513) });
+
+    expect(response.status).toBe(400);
+    expect(useDirectusError(await response.json())).toMatchObject({
+      isNitroError: true,
+      isInvalidAuthInput: true,
+      isInvalidPasswordInput: true,
+      errors: expect.arrayContaining([
+        expect.objectContaining({ extensions: expect.objectContaining({ field: "inviteToken" }) })
+      ])
+    });
+    expect(upstream.inviteAcceptRequests).toHaveLength(0);
+  });
+
+  it.each([
+    { status: 400, code: "INVALID_INVITE", isValidationError: false },
+    { status: 400, code: "FAILED_VALIDATION", isValidationError: true },
+    { status: 429, code: "REQUESTS_EXCEEDED", isValidationError: false }
+  ])("exposes a sanitized invitation rejection for $code after one attempt", async (failure) => {
+    upstream.inviteAcceptResponse = failure;
+    const response = await requestInvite();
+
+    expect(response.status).toBe(failure.status);
+    const body = await response.text();
+    expect(body).not.toMatch(/private upstream details|invite-token|initial-password/);
+    expect(useDirectusError(JSON.parse(body))).toMatchObject({
+      isDirectusError: true,
+      isValidationError: failure.isValidationError,
+      errors: [{ code: failure.code }]
+    });
+    expect(upstream.inviteAcceptRequests).toHaveLength(1);
+  });
+
+  it.each([200, 307])("rejects upstream status %i after one attempt", async (status) => {
+    upstream.inviteAcceptResponse = { status };
+
+    const response = await requestInvite();
+
+    expect.soft(response.status).toBe(502);
+    expect(upstream.inviteAcceptRequests).toHaveLength(1);
   });
 
   it.each([

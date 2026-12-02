@@ -247,6 +247,40 @@ anonymous public responses participate in the application-scoped asset cache. If
 the current session, its response is marked `Cache-Control: private, no-store` for downstream
 clients.
 
+### Protected avatars with Nuxt Image
+
+When `image.provider` is `directus`, Nuxt Image prefixes its sources with `image.directus.baseURL`.
+For a session-protected avatar, use `UAvatar` with `:as="{ img: 'img' }"` and give it a same-origin
+asset proxy URL. The native image request carries the session cookie. Enable `client.auth.enabled`
+and `client.assets.enabled`, and set `client.assets.publicOnly` to `false`. Public images can
+continue to use the configured Nuxt Image provider.
+[Nuxt UI Avatar](https://ui.nuxt.com/docs/components/avatar) and
+[Nuxt Image Directus provider](https://nuxt.com/modules/image/providers/directus).
+
+For example, select `avatar` in `client.auth.user.fields` and have the current-user mapper expose
+its file ID as `avatarId`. The public runtime path supports both the default `/_directus/assets` and
+a custom `client.assets.path`.
+
+```vue
+<script setup lang="ts">
+const { user } = useDirectusUser();
+const assetPath = useRuntimeConfig().public.directusClient.assets.path;
+const avatarSrc = computed(() =>
+  user.value?.avatarId ? `${assetPath}/${encodeURIComponent(user.value.avatarId)}` : undefined
+);
+</script>
+
+<template>
+  <UAvatar :as="{ img: 'img' }" :src="avatarSrc" alt="Your avatar" />
+</template>
+```
+
+If the mapper already produces a same-origin `avatarUrl`, bind that URL directly to `src`.
+`client.assets.url` controls the proxy's upstream asset base. Set `image.directus.baseURL`
+independently for public images.
+
+### Asset-cache pruning
+
 Pruning is opt-in for storage backends that do not reliably expire entries. Request-triggered
 pruning runs in the background and is throttled by `client.assets.cache.prune.interval`; it never
 blocks asset delivery. The package also exports an optional Nitro task for consumers to register
@@ -339,6 +373,27 @@ The initial HTTP request still contains the token, and scripts running before cl
 Avoid recording full preview URLs in analytics and configure request-log redaction at your
 hosting/proxy boundary.
 
+### Detect preview before route state is available
+
+Import `isDirectusPreviewUrl` from `@onderwijsin/nuxt-directus-client/runtime` in app code or Nitro.
+For example, check the initial URL in a client plugin before starting analytics:
+
+```ts
+import { isDirectusPreviewUrl } from "@onderwijsin/nuxt-directus-client/runtime";
+
+export default defineNuxtPlugin(() => {
+  const { directusClient } = useRuntimeConfig().public;
+  if (isDirectusPreviewUrl(window.location.search, directusClient?.preview)) return;
+
+  // Start analytics here.
+});
+```
+
+Use a `.client.ts` plugin for this example. In a Nitro handler, pass `getRequestURL(event).search`
+and `useRuntimeConfig(event).public.directusClient?.preview` to the same utility. The check returns
+`true` when preview is enabled and at least one value for the configured preview key is `true`. Use
+the preview-aware item APIs for credential handling and version selection.
+
 ## Authentication
 
 Enable authentication with `directusClient.client.auth.enabled: true`:
@@ -429,10 +484,18 @@ navigation.
 | `logout`           | `logout(): Promise<void>`                                | Attempts upstream logout, always clears local state and cookie, and emits `directus:auth:logout`. An upstream failure is rethrown after cleanup.                                                                                                                                |
 | `passwordRequest`  | `passwordRequest(email, meta?): Promise<void>`           | Requests a password-reset email using `client.auth.passwordResetUrl`.                                                                                                                                                                                                           |
 | `passwordReset`    | `passwordReset(token, password): Promise<void>`          | Completes a Directus password reset.                                                                                                                                                                                                                                            |
+| `acceptInvite`     | `acceptInvite(token, password): Promise<void>`           | Accepts a Directus invitation as a guest and sets the invitee's initial password. The application handles sign-in and navigation.                                                                                                                                               |
 | `requestMagicLink` | `requestMagicLink(email, meta?): Promise<void>`          | Requests a passwordless login link when magic links are enabled.                                                                                                                                                                                                                |
 | `redeemMagicLink`  | `redeemMagicLink(token, otp?): Promise<void>`            | Redeems a token, establishes the normal session, and emits `directus:auth:login`.                                                                                                                                                                                               |
 
 `meta` may be `{ turnstileToken?: string }` when Turnstile protection is enabled.
+
+`acceptInvite` posts to the same-origin `/_directus/auth/accept-invite` route and resolves when
+Directus returns `204 No Content`. Inspect rejections with `useDirectusError(error)`. An invalid
+invitation can return `INVALID_INVITE`, and a rejected password can return `FAILED_VALIDATION` with
+`isValidationError` set. These codes survive production serialization with fixed messages and
+code-only extensions. Each submission is a single attempt. An upstream redirect or a successful
+status other than `204` returns `502`.
 
 ### Current user
 
@@ -528,7 +591,7 @@ When `client.auth.enabled` is `false`, Directus session cookies are ignored: the
 refreshed, forwarded upstream, or added to the SSR payload. Proxy, preview, and unauthenticated
 access remain available.
 
-Authentication routes are registered under `/_directus/auth/`: `login`, `refresh`, `logout`,
+The session and password routes under `/_directus/auth/` are `login`, `refresh`, `logout`,
 `session`, `password-request`, and `password-reset`. SSR authentication bootstrap, the session
 route, and authenticated Directus requests refresh when the access token enters the configured
 safety window. They can also refresh an access token that has already expired; Directus decides
@@ -562,10 +625,10 @@ existing sessions. Removing a previous secret invalidates cookies still sealed w
 secret available during the overlap on every instance, and treat the shared Nitro storage mount as
 sensitive while sealed refresh results from the previous deployment can remain within its short TTL.
 
-The login and password-request routes accept emails up to 1024 characters. Login passwords and
-password-reset passwords may be up to 512 characters, login OTPs up to 6 characters, and
-password-reset tokens up to 1024 characters. Oversized values are rejected before they are forwarded
-to Directus.
+The login and password-request routes accept emails up to 1024 characters. Login, password-reset,
+and invitation passwords may be up to 512 characters. Login OTPs may be up to 6 characters, and
+password-reset and invitation tokens may be up to 1024 characters. Oversized values are rejected
+before they are forwarded to Directus.
 
 Authentication mutations require an `Origin` or `Referer` matching the application origin. Missing
 or cross-origin metadata is rejected with `403`, including when the session cookie uses

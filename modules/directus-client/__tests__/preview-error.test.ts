@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import { isDirectusPreviewUrl } from "../src/runtime";
 import { useDirectusError } from "../src/runtime/errors/use-directus-error";
 import type {
   NormalizedDirectusError,
@@ -20,6 +21,30 @@ const preview = {
   versioning: true,
   queryKeys: { preview: "preview", token: "token", version: "version", id: "id" }
 };
+
+describe("early Directus preview detection", () => {
+  it.each([
+    ["?preview=true", true],
+    ["?preview=false", false],
+    ["?id=page-1", false],
+    ["?preview=false&preview=true", true],
+    ["?preview=false&preview=false", false]
+  ])("detects the default preview flag in %s", (search, expected) => {
+    expect(isDirectusPreviewUrl(search, preview)).toBe(expected);
+  });
+
+  it("uses the configured preview key", () => {
+    const custom = { ...preview, queryKeys: { ...preview.queryKeys, preview: "draft" } };
+
+    expect(isDirectusPreviewUrl("?draft=true", custom)).toBe(true);
+    expect(isDirectusPreviewUrl("?preview=true", custom)).toBe(false);
+  });
+
+  it("ignores preview flags when options are missing or disabled", () => {
+    expect(isDirectusPreviewUrl("?preview=true")).toBe(false);
+    expect(isDirectusPreviewUrl("?preview=true", { ...preview, enabled: false })).toBe(false);
+  });
+});
 
 describe("Directus preview context", () => {
   it("accepts preview tokens and named versions, but omits main", () => {

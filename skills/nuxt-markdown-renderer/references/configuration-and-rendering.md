@@ -229,13 +229,16 @@ const resolveRelatedItemPath: ResolveRelatedItemPath = (item) => {
 export default resolveRelatedItemPath;
 ```
 
-Both callback paths are optional. The synchronous callbacks use the exported `MapRelatedItem` and
-`ResolveRelatedItemPath` types: `mapItem` returns `Omit<ItemListItem, "to">`, while `linkResolver`
-returns `string | undefined`. Both receive the full `RelatedItem`, including numeric primary keys.
-These types are exported from `/runtime`. Titles default to source labels and can be overridden;
-other display fields and links remain unset without configuration. Consumers own collection-specific
-validation, image URL conversion, and routing. The configuration runs during SSR and in the client;
-keep it free of secrets.
+Both callback paths are optional. The `/runtime` types `MapRelatedItem` and `ResolveRelatedItemPath`
+allow a result or a promise. The mapper produces `Omit<ItemListItem, "to">`, and the resolver
+produces `string | undefined`. Both receive the full `RelatedItem`, including numeric primary keys.
+Titles default to source labels. Consumers own collection-specific validation, image URL conversion,
+and routing.
+
+SSR and Markdown server islands wait for the resolved rows. Client previews show source labels in
+order while lookups are pending. A rejected mapper keeps the source label, while a rejected resolver
+leaves the row unlinked. Each callback can still supply its result if the other fails. Keep
+credentials in server-side code and call an application endpoint for lookups that need them.
 
 `RelatedItem` is a plain TypeScript interface. Like `Reference`, selections are mapped without
 runtime prop validation; consumers validate persisted data at their CMS/content ingestion boundary.

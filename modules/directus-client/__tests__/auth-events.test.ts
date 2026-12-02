@@ -116,6 +116,23 @@ describe("Directus authentication hooks", () => {
     });
   });
 
+  it("accepts an invitation without signing the guest in", async () => {
+    state.config.public.directusClient.auth.magicLinks.enabled = false;
+    const auth = useDirectusAuth();
+    state.fetch.mockResolvedValue(undefined);
+
+    await expect(auth.acceptInvite("invite-token", "initial-password")).resolves.toBeUndefined();
+
+    expect(state.fetch).toHaveBeenCalledExactlyOnceWith("/_directus/auth/accept-invite", {
+      method: "POST",
+      body: { inviteToken: "invite-token", password: "initial-password" },
+      redirect: "error",
+      retry: 0
+    });
+    expect(auth.isAuthenticated.value).toBe(false);
+    expect(state.callHook).not.toHaveBeenCalled();
+  });
+
   it("redeems a magic link into the normal session and login event", async () => {
     const auth = useDirectusAuth();
     const snapshot = {

@@ -3,6 +3,7 @@
  * The artifact manifest is the profile source of truth; internal workspace dependencies cannot
  * fall back to the registry.
  */
+import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import {
   cpSync,
@@ -43,6 +44,12 @@ const sentrySdkVersion = process.argv
 const markdownRuntimeRegression = process.argv.includes("--markdown-runtime-regression");
 const markdownDocumentsPrefix = process.argv.includes("--markdown-documents-prefix");
 const directusDisabled = process.argv.includes("--directus-disabled");
+const directusImageAssets = process.argv
+  .find((argument) => argument.startsWith("--directus-image-assets="))
+  ?.slice("--directus-image-assets=".length);
+const customDirectusAssets = directusImageAssets === "custom";
+const directusAssetPath = customDirectusAssets ? "/media/directus" : "/_directus/assets";
+const upstreamAssetPath = customDirectusAssets ? "/private-assets" : "/assets";
 const fixtureDirectory = join(import.meta.dirname, "fixture");
 const consumerEnvironment = {
   ...process.env,
@@ -210,10 +217,20 @@ async function startDirectusMock() {
           data: {
             id: "external-user",
             email: "external@example.test",
+            avatar: "external-avatar",
             role: { id: "external-role", name: "Editor" }
           }
         })
       );
+      return;
+    }
+    if (request.url === `${upstreamAssetPath}/external-avatar`) {
+      if (request.headers.authorization === "Bearer external-access") {
+        response.writeHead(200, { "content-type": "image/svg+xml" });
+        response.end('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>');
+      } else {
+        response.writeHead(403).end();
+      }
       return;
     }
     if (request.url?.startsWith("/auth/logout")) {
@@ -253,6 +270,43 @@ async function readJson(response, assertion) {
 }
 
 /**
+ * Checks that native avatars use the session-backed proxy alongside provider-generated images.
+ * @param {string} origin - Origin of the temporary consumer.
+ * @param {string} cookie - Sealed cookie from a Directus login.
+ * @returns {Promise<void>} Resolves after checking markup and the protected image response.
+ */
+async function checkDirectusImageAssets(origin, cookie) {
+  const headers = { cookie };
+  const html = await (await waitForResponse(`${origin}/directus-avatars`, { headers })).text();
+  const protectedImage = html.match(/<img\b[^>]*\balt="Protected avatar"[^>]*>/u)?.[0] ?? "";
+  const publicImage = html.match(/<img\b[^>]*\balt="Public avatar"[^>]*>/u)?.[0] ?? "";
+  const protectedSrc = protectedImage.match(/\ssrc="([^"]+)"/u)?.[1];
+  assert.equal(protectedSrc, `${directusAssetPath}/external-avatar`);
+  assert.doesNotMatch(protectedImage, /\ssrcset=/u);
+
+  const publicSrc = publicImage.match(/\ssrc="([^"]+)"/u)?.[1];
+  const publicSrcset = publicImage.match(/\ssrcset="([^"]+)"/u)?.[1];
+  assert.ok(publicSrcset, "The public avatar should have a provider-generated srcset.");
+  for (const source of [publicSrc, ...publicSrcset.split(",").map((entry) => entry.trim())]) {
+    assert.ok(
+      source?.startsWith("https://assets.example.test/assets/public-avatar?"),
+      `Unexpected public avatar URL ${source}`
+    );
+  }
+
+  const assetUrl = new URL(protectedSrc, origin);
+  const guest = await fetch(assetUrl, { signal: AbortSignal.timeout(5_000) });
+  assert.equal(guest.status, 403);
+  await guest.body?.cancel();
+
+  const authenticated = await fetch(assetUrl, { headers, signal: AbortSignal.timeout(5_000) });
+  assert.equal(authenticated.status, 200);
+  assert.equal(authenticated.headers.get("content-type"), "image/svg+xml");
+  assert.equal(authenticated.headers.get("cache-control"), "private, no-store");
+  assert.match(await authenticated.text(), /^<svg\b/u);
+}
+
+/**
  * Runs checks shared by focused and full profiles.
  *
  * Every active layer must expose both an API sanity endpoint and a page that
@@ -274,17 +328,30 @@ async function runFocusedAssertions(port, profile, directusMock, sentryV11) {
   );
   for (const module of profile.modules) {
     const layer = getLayerName(module);
+    const search = layer === "directus-client" ? "?preview=true" : "";
     await readJson(
-      await waitForResponse(`http://127.0.0.1:${port}/api/sanity/${layer}`),
-      (body) => body.layer === layer
+      await waitForResponse(`http://127.0.0.1:${port}/api/sanity/${layer}${search}`),
+      (body) =>
+        body.layer === layer &&
+        (layer !== "directus-client" || body.isPreview === !directusDisabled)
     );
     if (layer === "sentry-config") {
+      const previewQuery = sentryV11
+        ? "?preview=true&previewCredential=SENTRY_PREVIEW_QUERY_SENTINEL&id=preview-test-article"
+        : "";
       await readJson(
-        await waitForResponse(`http://127.0.0.1:${port}/api/sanity/sentry-config`, {
+        await waitForResponse(`http://127.0.0.1:${port}/api/sanity/sentry-config${previewQuery}`, {
           headers: {
             authorization: "Bearer SENTRY_AUTH_SENTINEL",
             cookie: "session=SENTRY_COOKIE_SENTINEL",
-            "x-forwarded-for": "203.0.113.39"
+            "x-forwarded-for": "203.0.113.39",
+            ...(sentryV11
+              ? {
+                  "x-directus-preview-token": "SENTRY_PREVIEW_HEADER_SENTINEL",
+                  Referer:
+                    "https://preview.example.test/?previewCredential=SENTRY_PREVIEW_REFERER_SENTINEL"
+                }
+              : {})
           }
         }),
         (body) =>
@@ -296,7 +363,10 @@ async function runFocusedAssertions(port, profile, directusMock, sentryV11) {
           body.events[0].includes("SENTRY_PACKED_ERROR") &&
           body.events[0].includes("/api/sanity/sentry-config") &&
           !body.events[0].includes('"ip_address"') &&
-          !/SENTRY_(AUTH|COOKIE)_SENTINEL/u.test(body.events[0])
+          !/SENTRY_(AUTH|COOKIE)_SENTINEL/u.test(body.events[0]) &&
+          (!sentryV11 ||
+            (body.events[0].includes("preview-test-article") &&
+              !/SENTRY_PREVIEW_(QUERY|HEADER|REFERER)_SENTINEL/u.test(body.events[0])))
       );
       if (sentryV11) {
         const response = await fetch(`http://127.0.0.1:${port}/api/_sentry/trigger-error`);
@@ -490,9 +560,16 @@ async function runFocusedAssertions(port, profile, directusMock, sentryV11) {
           !body.some((component) => ["Reference", "RelatedItemList"].includes(component.name))
       );
     }
-    const page = await (await waitForResponse(`http://127.0.0.1:${port}/sanity/${layer}`)).text();
+    const page = await (
+      await waitForResponse(`http://127.0.0.1:${port}/sanity/${layer}${search}`)
+    ).text();
     if (!page.includes(`data-sanity="${layer}"`) || !page.includes(layer))
       throw new Error(`External consumer page assertion failed for layer ${layer}.`);
+    if (
+      layer === "directus-client" &&
+      !page.includes(`data-directus-preview="${!directusDisabled}"`)
+    )
+      throw new Error("Packed Directus client did not detect preview in the host app page.");
     if (
       layer === "loops-renderer" &&
       (!page.includes("<article data-loops-island") ||
@@ -534,6 +611,12 @@ async function runFocusedAssertions(port, profile, directusMock, sentryV11) {
       !page.includes('src="https://media.example.com/assets/clip.mp4"')
     )
       throw new Error("Packed Markdown renderer did not prefix the relative video source.");
+    if (
+      layer === "markdown-renderer" &&
+      (!page.includes('<iframe src="https://www.youtube-nocookie.com/embed/packed-example"') ||
+        !page.includes('<iframe src="https://player.vimeo.com/video/12345"'))
+    )
+      throw new Error("Packed Markdown renderer did not render the video iframes.");
     if (
       layer === "markdown-renderer" &&
       !page.includes('<span id="existing-fragment" class="markdown-anchor"></span>')
@@ -610,6 +693,8 @@ async function runFocusedAssertions(port, profile, directusMock, sentryV11) {
       throw new Error(
         `Packed Directus current-user request count changed unexpectedly: ${directusMock.state.userRequests}`
       );
+    if (directusImageAssets)
+      await checkDirectusImageAssets(`http://127.0.0.1:${port}`, sessionCookie);
     for (const authenticated of [false, true]) {
       const previewResponse = await waitForResponse(
         `http://127.0.0.1:${port}/_directus/proxy/items/preview-regression?version=draft`,
@@ -640,7 +725,7 @@ async function runFocusedAssertions(port, profile, directusMock, sentryV11) {
  */
 async function runFullAssertions(port, profile) {
   if (profile.modules.includes("@onderwijsin/nuxt-directus-client")) {
-    const response = await fetch(`http://127.0.0.1:${port}/_directus/assets/packed-regression`, {
+    const response = await fetch(`http://127.0.0.1:${port}${directusAssetPath}/packed-regression`, {
       signal: AbortSignal.timeout(5_000)
     });
     const body = await response.text();
@@ -710,6 +795,17 @@ export async function main() {
     }
   }
   const profile = getProfile(manifest);
+  if (directusImageAssets !== undefined) {
+    if (directusImageAssets !== "default" && directusImageAssets !== "custom")
+      throw new Error("--directus-image-assets must be default or custom.");
+    if (!profile.modules.includes("@onderwijsin/nuxt-directus-client") || directusDisabled)
+      throw new Error(
+        "--directus-image-assets requires the enabled packed Directus client module."
+      );
+    consumerEnvironment.DIRECTUS_EXTERNAL_IMAGE_ASSETS = "true";
+  }
+  // Match the Nuxt Image version that reproduced #413 in the isolated consumer.
+  const directusImageDependencies = directusImageAssets ? { "@nuxt/image": "2.2.1" } : {};
   const hasModuleUtils = profile.packageNames.includes("@onderwijsin/nuxt-module-utils");
   if (moduleUtilsCompatibility && !hasModuleUtils)
     throw new Error("--module-utils-compatibility requires the packed module utilities package.");
@@ -752,6 +848,10 @@ export async function main() {
   const directusMock = await startDirectusMock();
   consumerEnvironment.DIRECTUS_EXTERNAL_URL = directusMock.url;
   consumerEnvironment.NUXT_DIRECTUS_CLIENT_BASE_URL = directusMock.url;
+  if (customDirectusAssets) {
+    consumerEnvironment.DIRECTUS_EXTERNAL_ASSET_PATH = directusAssetPath;
+    consumerEnvironment.DIRECTUS_EXTERNAL_ASSET_URL = `${directusMock.url}${upstreamAssetPath}`;
+  }
   try {
     // The temporary directory is outside the workspace: this validates packed output rather
     // than accidentally resolving workspace symlinks or source files.
@@ -762,7 +862,7 @@ export async function main() {
     );
     writeFileSync(
       join(consumerDirectory, "package.json"),
-      `${JSON.stringify({ name: "external-nuxt-consumer", private: true, type: "module", packageManager: "pnpm@11.13.1", dependencies: { nuxt: nuxtVersion, ...peerDependencies, ...moduleUtilsDependencies, ...llmsDependencies, ...vueuseDependencies, ...themeDependencies, ...(sharedRuntimeRegression ? { vue: "3.5.40", "@nuxt/ui": "4.10.0", pinia: "4.0.2" } : {}), ...(markdownRuntimeRegression ? { vue: "3.5.40", "@nuxt/ui": "4.10.0", "@comark/nuxt": "0.6.2", "@comark/vue": "0.6.2", comark: "0.6.2" } : {}), ...packedDependencies } }, null, 2)}\n`
+      `${JSON.stringify({ name: "external-nuxt-consumer", private: true, type: "module", packageManager: "pnpm@11.13.1", dependencies: { nuxt: nuxtVersion, ...peerDependencies, ...moduleUtilsDependencies, ...llmsDependencies, ...vueuseDependencies, ...themeDependencies, ...directusImageDependencies, ...(sharedRuntimeRegression ? { vue: "3.5.40", "@nuxt/ui": "4.10.0", pinia: "4.0.2" } : {}), ...(markdownRuntimeRegression ? { vue: "3.5.40", "@nuxt/ui": "4.10.0", "@comark/nuxt": "0.6.2", "@comark/vue": "0.6.2", comark: "0.6.2" } : {}), ...packedDependencies } }, null, 2)}\n`
     );
     writeFileSync(
       join(consumerDirectory, "pnpm-workspace.yaml"),
@@ -906,6 +1006,18 @@ void [options, document, entries, resolved, listed, url, fetchContext];
       const overrides = sentryV11
         ? "{ dataCollection: { userInfo: false } }"
         : "{ sendDefaultPii: false, enableLogs: false }";
+      const previewTypes = sentryV11
+        ? `
+import { getSentryPreviewDataCollection, getSentryPreviewOptions } from "@onderwijsin/nuxt-sentry-config/runtime";
+const configFromApp: unknown = { preview: { enabled: true } };
+const { hasPreviewToken, ...previewOptions } = getSentryPreviewOptions("?preview=true", configFromApp);
+const browserPreviewConfig: Parameters<typeof init>[0] = { ...${defaults}, ...previewOptions };
+const serverPreviewConfig: Parameters<typeof init>[0] = defineSentryServerConfig({
+  dataCollection: getSentryPreviewDataCollection("previewCredential")
+});
+void [hasPreviewToken, browserPreviewConfig, serverPreviewConfig];
+`
+        : "";
       writeFileSync(
         join(consumerDirectory, "sentry-types.ts"),
         `
@@ -916,6 +1028,7 @@ const config: SentryInitConfig = ${overrides};
 const sdkConfig: Parameters<typeof init>[0] = defineSentryServerConfig(config);
 const clientConfig: Parameters<typeof init>[0] = { ...${defaults}, ...config };
 void [sdkConfig, clientConfig];
+${previewTypes}
 `
       );
       run(

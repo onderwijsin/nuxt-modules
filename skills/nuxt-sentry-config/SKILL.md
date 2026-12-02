@@ -86,6 +86,9 @@ The public runtime exports are:
   `sendDefaultPii: false` and `enableLogs: true`.
 - `defaultSentryConfigV11` provides the SDK 11 defaults, including restrictive `dataCollection`
   settings for server and client.
+- `getSentryPreviewDataCollection(tokenKey)` and
+  `getSentryPreviewOptions(search, directusClient, shouldIgnoreEvent?)` configure SDK 11 Directus
+  preview redaction.
 - `SentryInitConfig`: the Sentry initialization object type.
 - `SentryServerConfigContext`: resolver context with `runtime` and `runtimeConfig`.
 - `SentryServerConfigResolver`: a function from that context to `SentryInitConfig`.
@@ -230,6 +233,56 @@ Sentry.init({
   environment: publicRuntimeConfig.sentry.runtime
 });
 ```
+
+### Directus previews on SDK 11
+
+Use the preview helpers from the `/runtime` export. They extend the SDK 11 defaults to redact the
+preview query key, `x-directus-preview-token`, and `Referer`. The browser hooks also remove the
+token from error request URLs and the Vue Router `query.<tokenKey>` span attribute.
+
+```ts
+// sentry.client.config.ts
+import * as Sentry from "@sentry/nuxt";
+import { useRuntimeConfig } from "#app";
+import {
+  defaultSentryConfigV11,
+  getSentryPreviewOptions
+} from "@onderwijsin/nuxt-sentry-config/runtime";
+
+const config = useRuntimeConfig().public;
+const { hasPreviewToken, ...previewOptions } = getSentryPreviewOptions(
+  window.location.search,
+  config.directusClient
+);
+
+Sentry.init({
+  ...defaultSentryConfigV11,
+  ...previewOptions,
+  dsn: config.sentry.dsn,
+  integrations: hasPreviewToken ? [] : [Sentry.replayIntegration()],
+  replaysSessionSampleRate: 0.1,
+  replaysOnErrorSampleRate: 1
+});
+```
+
+On an enabled preview with a token in the initial URL, omit Replay because it records that URL
+separately. Keep error and trace settings active. On ordinary and token-free loads, keep the app's
+existing Replay integration and sampling. Pass any app-specific error filter as the third argument.
+
+```ts
+// sentry.config.ts
+import {
+  defineSentryServerConfig,
+  getSentryPreviewDataCollection
+} from "@onderwijsin/nuxt-sentry-config/runtime";
+
+export default defineSentryServerConfig({
+  dataCollection: getSentryPreviewDataCollection("token")
+});
+```
+
+Use the app's `client.preview.queryKeys.token` when it differs from `token`. The browser helper
+reads the preview and token keys from the supplied public Directus config.
 
 ## Source-map uploads
 

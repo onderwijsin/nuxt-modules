@@ -36,7 +36,8 @@ export function setupDirectusAuth(context: DirectusSetupContext): void {
     ["logout", "post"],
     ["session", "get"],
     ["password-request", "post"],
-    ["password-reset", "post"]
+    ["password-reset", "post"],
+    ["accept-invite", "post"]
   ] as const) {
     addServerHandler({
       route: `/_directus/auth/${name}`,

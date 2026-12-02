@@ -148,6 +148,14 @@ that the proxy exposes and the optional asset cache keys. It does not vary on `O
 Cache-disabled asset requests use a streaming proxy. Cached delivery is application-scoped and
 anonymous-only; session-backed asset responses always receive `Cache-Control: private, no-store`.
 
+With a global Nuxt Image Directus provider, render protected avatars as
+`<UAvatar :as="{ img: 'img' }" :src="avatarUrl" />`. Set `avatarUrl` to the same-origin proxy URL,
+built from `useRuntimeConfig().public.directusClient.assets.path` and the encoded file ID. The path
+defaults to `/_directus/assets` and reflects a custom `client.assets.path`. Enable auth and the
+asset proxy, and set `client.assets.publicOnly` to `false` so the image request can use the session
+cookie. `client.assets.url` controls the proxy's upstream base. Public images can continue through
+the Nuxt Image provider configured by `image.directus.baseURL`.
+
 Asset-cache pruning is disabled by default. Enable `client.assets.cache.prune.enabled` for backends
 without reliable physical TTLs; request-triggered cleanup is backgrounded and throttled. For the
 resolved configuration is `{ enabled: false, onRequest: true, interval: 3600 }`. For scheduled
@@ -305,8 +313,15 @@ navigation remain the consuming application's responsibility.
 | `logout`           | `logout(): Promise<void>`                                       | Attempts upstream logout, always clears local state/cookie, and emits `directus:auth:logout`. An upstream failure is still rethrown after cleanup and emission.                                                                                              |
 | `passwordRequest`  | `passwordRequest(email: string, meta?): Promise<void>`          | Requests a password-reset email using the configured `client.auth.passwordResetUrl`.                                                                                                                                                                         |
 | `passwordReset`    | `passwordReset(token: string, password: string): Promise<void>` | Completes a Directus password reset.                                                                                                                                                                                                                         |
+| `acceptInvite`     | `acceptInvite(token: string, password: string): Promise<void>`  | Accepts a Directus invitation as a guest and sets the invitee's initial password. The application handles sign-in and navigation.                                                                                                                            |
 | `requestMagicLink` | `requestMagicLink(email: string, meta?): Promise<void>`         | Requests a passwordless login link when magic links are enabled.                                                                                                                                                                                             |
 | `redeemMagicLink`  | `redeemMagicLink(token: string, otp?: string): Promise<void>`   | Redeems a token, establishes the normal session, and emits `directus:auth:login`.                                                                                                                                                                            |
+
+`acceptInvite` resolves after Directus returns `204 No Content`. Inspect rejections with
+`useDirectusError(error)`, including `INVALID_INVITE` for an invalid invitation and
+`FAILED_VALIDATION` with `isValidationError` for a rejected password. These codes survive production
+serialization with fixed messages and code-only extensions. Each submission is a single attempt. An
+upstream redirect or a successful status other than `204` returns `502`.
 
 Nitro refreshes an expiring access token when possible before the SSR server plugin reads the
 token-free snapshot from the `httpOnly` cookie into Nuxt state. If refresh is temporarily
@@ -453,6 +468,24 @@ the original Directus preview link to restore it. The initial HTTP request and s
 before cleanup can still see the token. Avoid full-URL analytics and redact tokens in hosting/proxy
 logs.
 
+### Early preview detection
+
+Use `isDirectusPreviewUrl` from `@onderwijsin/nuxt-directus-client/runtime` before starting browser
+analytics or when a Nitro handler needs a synchronous flag check.
+
+```ts
+import { isDirectusPreviewUrl } from "@onderwijsin/nuxt-directus-client/runtime";
+
+// Inside a .client.ts plugin
+const { directusClient } = useRuntimeConfig().public;
+const isPreview = isDirectusPreviewUrl(window.location.search, directusClient?.preview);
+```
+
+In Nitro, use the same import and pass `getRequestURL(event).search` with
+`useRuntimeConfig(event).public.directusClient?.preview`. The check requires enabled preview options
+and accepts any `true` value under the configured preview key, including repeated flags. Use the
+preview-aware item APIs for credential handling and version selection.
+
 ## Auto-imported SDK commands
 
 The default auto-imports are `readItem` and `readItems`. The supported command names for
@@ -477,14 +510,15 @@ session state prepared by Nitro; the Nuxt application runtime does not execute a
 
 When `client.auth.enabled` is `true`, the module registers:
 
-| Method | Route                              | Contract                                                                                             |
-| ------ | ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `POST` | `/_directus/auth/login`            | Validates email (max 1024), password (max 512), optional OTP (max 6), and returns the safe snapshot. |
-| `POST` | `/_directus/auth/refresh`          | Refreshes the cookie session and returns the safe snapshot.                                          |
-| `POST` | `/_directus/auth/logout`           | Attempts upstream logout, clears local state, and returns `204`.                                     |
-| `GET`  | `/_directus/auth/session`          | Refreshes when needed, then returns the persisted safe snapshot or `null`.                           |
-| `POST` | `/_directus/auth/password-request` | Validates email (max 1024), then proxies it with the configured reset URL.                           |
-| `POST` | `/_directus/auth/password-reset`   | Validates the reset token (max 1024) and new password (max 512), then proxies them.                  |
+| Method | Route                              | Contract                                                                                                                     |
+| ------ | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/_directus/auth/login`            | Validates email (max 1024), password (max 512), optional OTP (max 6), and returns the safe snapshot.                         |
+| `POST` | `/_directus/auth/refresh`          | Refreshes the cookie session and returns the safe snapshot.                                                                  |
+| `POST` | `/_directus/auth/logout`           | Attempts upstream logout, clears local state, and returns `204`.                                                             |
+| `GET`  | `/_directus/auth/session`          | Refreshes when needed, then returns the persisted safe snapshot or `null`.                                                   |
+| `POST` | `/_directus/auth/password-request` | Validates email (max 1024), then proxies it with the configured reset URL.                                                   |
+| `POST` | `/_directus/auth/password-reset`   | Validates the reset token (max 1024) and new password (max 512), then proxies them.                                          |
+| `POST` | `/_directus/auth/accept-invite`    | Validates `inviteToken` (max 1024) and `password` (max 512), forwards the token and password to Directus, and returns `204`. |
 
 When `client.auth.magicLinks.enabled` is true, the module also registers
 `POST /_directus/auth/magic-links/request` and `POST /_directus/auth/magic-links/redeem`. The
