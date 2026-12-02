@@ -18,8 +18,9 @@ For Sentry compatibility checks, include the Sentry config module and its intern
 closure in the artifact set. The normal run installs its catalog-pinned SDK peer. Repeat with
 `--sentry-sdk-version=11.14.0` to exercise SDK 11 against the same artifacts. The Sentry layer uses
 a local transport to verify initialization, capture, the selected SDK's defaults, and consumer-owned
-redaction. SDK 11 also checks that Nitro captures a thrown route error exactly once. Consumer
-configuration is typechecked against the installed SDK.
+redaction. SDK 11 also checks that Nitro captures a thrown route error exactly once and that the
+preview data collection helper redacts a synthetic query credential and preview request headers.
+Consumer configuration is typechecked against the installed SDK.
 
 Theme customizer runs without a VueUse Nuxt integration by default. Repeat its focused packed
 consumer with `--vueuse-nuxt-version=14.4.0` and `--vueuse-nuxt-version=15.0.0` to check

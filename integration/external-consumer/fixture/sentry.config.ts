@@ -1,5 +1,9 @@
-import { defineSentryServerConfig } from "@onderwijsin/nuxt-sentry-config/runtime";
+import {
+  defineSentryServerConfig,
+  getSentryPreviewDataCollection
+} from "@onderwijsin/nuxt-sentry-config/runtime";
 import type { SentryInitConfig } from "@onderwijsin/nuxt-sentry-config/runtime";
+import sentryPackage from "@sentry/nuxt/package.json" with { type: "json" };
 
 type Transport = ReturnType<NonNullable<SentryInitConfig["transport"]>>;
 
@@ -14,6 +18,9 @@ export default defineSentryServerConfig(({ runtime }) => {
     dsn: "https://public@127.0.0.1/1",
     environment: runtime,
     tracesSampleRate: 0,
+    ...(sentryPackage.version.startsWith("11.")
+      ? { dataCollection: getSentryPreviewDataCollection("previewCredential") }
+      : {}),
     beforeSend(event) {
       // Verify that consumer-owned redaction runs after the SDK attaches request data.
       if (event.request) {

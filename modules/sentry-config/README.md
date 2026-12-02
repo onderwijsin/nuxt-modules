@@ -213,6 +213,59 @@ Sentry.init({
 });
 ```
 
+### Directus preview redaction with SDK 11
+
+Import the preview helpers from `@onderwijsin/nuxt-sentry-config/runtime`. They extend SDK 11 data
+collection defaults to redact the preview query parameter, `x-directus-preview-token`, and
+`Referer`. The browser hooks also remove the token from the error request URL and the Vue Router
+`query.<tokenKey>` span attribute.
+
+```ts
+// sentry.client.config.ts
+import * as Sentry from "@sentry/nuxt";
+import { useRuntimeConfig } from "#app";
+import {
+  defaultSentryConfigV11,
+  getSentryPreviewOptions
+} from "@onderwijsin/nuxt-sentry-config/runtime";
+
+const config = useRuntimeConfig().public;
+const { hasPreviewToken, ...previewOptions } = getSentryPreviewOptions(
+  window.location.search,
+  config.directusClient
+);
+
+Sentry.init({
+  ...defaultSentryConfigV11,
+  ...previewOptions,
+  dsn: config.sentry.dsn,
+  integrations: hasPreviewToken ? [] : [Sentry.replayIntegration()],
+  replaysSessionSampleRate: 0.1,
+  replaysOnErrorSampleRate: 1
+});
+```
+
+`hasPreviewToken` is true when Directus preview is enabled, the initial URL has a `true` preview
+flag, and the token has a value. Omit Session Replay on those loads because it records the initial
+URL separately. Keep the error and trace settings and any other integrations you use. Pass an
+optional `shouldIgnoreEvent` callback as the third argument to retain application-specific error
+filtering. Returning `true` drops that event.
+
+```ts
+// sentry.config.ts
+import {
+  defineSentryServerConfig,
+  getSentryPreviewDataCollection
+} from "@onderwijsin/nuxt-sentry-config/runtime";
+
+export default defineSentryServerConfig({
+  dataCollection: getSentryPreviewDataCollection("token")
+});
+```
+
+If the app customizes `client.preview.queryKeys.token`, pass that key to the server helper. The
+browser helper reads the custom keys from the supplied public Directus config.
+
 ## Source-map upload guard
 
 `@sentry/nuxt` can register Sentry upload plugins for both Vite and the final Nitro Rollup build.

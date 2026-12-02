@@ -1,7 +1,11 @@
-import type { init } from "@sentry/nuxt";
+import { hasKey, isArray, isNonEmptyString, isRecord } from "@onderwijsin/nuxt-module-utils/shared";
+import type { ErrorEvent, init } from "@sentry/nuxt";
+import { defu } from "defu";
 import type { NitroRuntimeConfig } from "nitropack/types";
+import { filterQuery, parseQuery } from "ufo";
 
 export type SentryInitConfig = Parameters<typeof init>[0];
+type SentrySpan = Parameters<NonNullable<SentryInitConfig["beforeSendSpan"]>>[0];
 
 /** Context passed to a server-config resolver when Sentry starts. */
 export interface SentryServerConfigContext {
@@ -79,6 +83,74 @@ export const defaultSentryConfigV11 = {
   ...commonDefaults,
   dataCollection: restrictiveDataCollection
 } satisfies SentryInitConfig;
+
+/**
+ * Extends the SDK 11 defaults to redact Directus preview credentials from request metadata.
+ * @param previewTokenKey - Query parameter that carries the preview token.
+ * @returns Data collection settings for browser and server initialization.
+ */
+export function getSentryPreviewDataCollection(previewTokenKey: string) {
+  return defu(
+    {
+      urlQueryParams: { deny: [previewTokenKey] },
+      httpHeaders: { request: { deny: ["x-directus-preview-token", "referer"] } }
+    },
+    defaultSentryConfigV11.dataCollection
+  );
+}
+
+interface SentryPreviewOptions {
+  hasPreviewToken: boolean;
+  dataCollection: ReturnType<typeof getSentryPreviewDataCollection>;
+  beforeSend(event: ErrorEvent): ErrorEvent | null;
+  beforeSendSpan(span: SentrySpan): SentrySpan;
+}
+
+/**
+ * Prepares SDK 11 browser redaction and identifies initial URLs that should skip Replay.
+ * @param search - Query string from the initial page URL.
+ * @param directusClient - Optional public Directus client configuration.
+ * @param shouldIgnoreEvent - Optional filter for application-specific errors.
+ * @returns Browser redaction options and whether the initial URL carries a preview token.
+ */
+export function getSentryPreviewOptions(
+  search: string,
+  directusClient: unknown,
+  shouldIgnoreEvent?: (event: ErrorEvent) => boolean
+): SentryPreviewOptions {
+  const preview =
+    isRecord(directusClient) && isRecord(directusClient.preview)
+      ? directusClient.preview
+      : undefined;
+  const queryKeys = isRecord(preview?.queryKeys) ? preview.queryKeys : undefined;
+  const tokenKey = isNonEmptyString(queryKeys?.token) ? queryKeys.token : "token";
+  const previewKey = isNonEmptyString(queryKeys?.preview) ? queryKeys.preview : "preview";
+  const tokenAttribute = `query.${tokenKey}`;
+  const query = parseQuery(search);
+  const flag = query[previewKey];
+  const token = query[tokenKey];
+  const isPreview = isArray(flag) ? flag.includes("true") : flag === "true";
+  const hasToken = isArray(token) ? token.some(isNonEmptyString) : isNonEmptyString(token);
+
+  return {
+    hasPreviewToken: preview?.enabled === true && isPreview && hasToken,
+    dataCollection: getSentryPreviewDataCollection(tokenKey),
+    beforeSend(event: ErrorEvent) {
+      if (shouldIgnoreEvent?.(event)) return null;
+      if (event.request?.url) {
+        event.request.url = filterQuery(event.request.url, (key) => key !== tokenKey);
+      }
+      return event;
+    },
+    beforeSendSpan(span: SentrySpan) {
+      // SDK 11 exposes router query values in attributes. The workspace also builds against SDK 10.
+      if (hasKey(span, "attributes") && isRecord(span.attributes)) {
+        delete span.attributes[tokenAttribute];
+      }
+      return span;
+    }
+  };
+}
 
 /**
  * Provides type checking without transforming a consumer-owned Sentry config object or resolver.

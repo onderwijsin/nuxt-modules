@@ -333,12 +333,22 @@ async function runFocusedAssertions(port, profile, directusMock, sentryV11) {
       (body) => body.layer === layer
     );
     if (layer === "sentry-config") {
+      const previewQuery = sentryV11
+        ? "?preview=true&previewCredential=SENTRY_PREVIEW_QUERY_SENTINEL&id=preview-test-article"
+        : "";
       await readJson(
-        await waitForResponse(`http://127.0.0.1:${port}/api/sanity/sentry-config`, {
+        await waitForResponse(`http://127.0.0.1:${port}/api/sanity/sentry-config${previewQuery}`, {
           headers: {
             authorization: "Bearer SENTRY_AUTH_SENTINEL",
             cookie: "session=SENTRY_COOKIE_SENTINEL",
-            "x-forwarded-for": "203.0.113.39"
+            "x-forwarded-for": "203.0.113.39",
+            ...(sentryV11
+              ? {
+                  "x-directus-preview-token": "SENTRY_PREVIEW_HEADER_SENTINEL",
+                  Referer:
+                    "https://preview.example.test/?previewCredential=SENTRY_PREVIEW_REFERER_SENTINEL"
+                }
+              : {})
           }
         }),
         (body) =>
@@ -350,7 +360,10 @@ async function runFocusedAssertions(port, profile, directusMock, sentryV11) {
           body.events[0].includes("SENTRY_PACKED_ERROR") &&
           body.events[0].includes("/api/sanity/sentry-config") &&
           !body.events[0].includes('"ip_address"') &&
-          !/SENTRY_(AUTH|COOKIE)_SENTINEL/u.test(body.events[0])
+          !/SENTRY_(AUTH|COOKIE)_SENTINEL/u.test(body.events[0]) &&
+          (!sentryV11 ||
+            (body.events[0].includes("preview-test-article") &&
+              !/SENTRY_PREVIEW_(QUERY|HEADER|REFERER)_SENTINEL/u.test(body.events[0])))
       );
       if (sentryV11) {
         const response = await fetch(`http://127.0.0.1:${port}/api/_sentry/trigger-error`);
@@ -977,6 +990,18 @@ void [options, document, entries, resolved, listed, url, fetchContext];
       const overrides = sentryV11
         ? "{ dataCollection: { userInfo: false } }"
         : "{ sendDefaultPii: false, enableLogs: false }";
+      const previewTypes = sentryV11
+        ? `
+import { getSentryPreviewDataCollection, getSentryPreviewOptions } from "@onderwijsin/nuxt-sentry-config/runtime";
+const configFromApp: unknown = { preview: { enabled: true } };
+const { hasPreviewToken, ...previewOptions } = getSentryPreviewOptions("?preview=true", configFromApp);
+const browserPreviewConfig: Parameters<typeof init>[0] = { ...${defaults}, ...previewOptions };
+const serverPreviewConfig: Parameters<typeof init>[0] = defineSentryServerConfig({
+  dataCollection: getSentryPreviewDataCollection("previewCredential")
+});
+void [hasPreviewToken, browserPreviewConfig, serverPreviewConfig];
+`
+        : "";
       writeFileSync(
         join(consumerDirectory, "sentry-types.ts"),
         `
@@ -987,6 +1012,7 @@ const config: SentryInitConfig = ${overrides};
 const sdkConfig: Parameters<typeof init>[0] = defineSentryServerConfig(config);
 const clientConfig: Parameters<typeof init>[0] = { ...${defaults}, ...config };
 void [sdkConfig, clientConfig];
+${previewTypes}
 `
       );
       run(
