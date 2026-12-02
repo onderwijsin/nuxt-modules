@@ -305,8 +305,15 @@ navigation remain the consuming application's responsibility.
 | `logout`           | `logout(): Promise<void>`                                       | Attempts upstream logout, always clears local state/cookie, and emits `directus:auth:logout`. An upstream failure is still rethrown after cleanup and emission.                                                                                              |
 | `passwordRequest`  | `passwordRequest(email: string, meta?): Promise<void>`          | Requests a password-reset email using the configured `client.auth.passwordResetUrl`.                                                                                                                                                                         |
 | `passwordReset`    | `passwordReset(token: string, password: string): Promise<void>` | Completes a Directus password reset.                                                                                                                                                                                                                         |
+| `acceptInvite`     | `acceptInvite(token: string, password: string): Promise<void>`  | Accepts a Directus invitation as a guest and sets the invitee's initial password. The application handles sign-in and navigation.                                                                                                                            |
 | `requestMagicLink` | `requestMagicLink(email: string, meta?): Promise<void>`         | Requests a passwordless login link when magic links are enabled.                                                                                                                                                                                             |
 | `redeemMagicLink`  | `redeemMagicLink(token: string, otp?: string): Promise<void>`   | Redeems a token, establishes the normal session, and emits `directus:auth:login`.                                                                                                                                                                            |
+
+`acceptInvite` resolves after Directus returns `204 No Content`. Inspect rejections with
+`useDirectusError(error)`, including `INVALID_INVITE` for an invalid invitation and
+`FAILED_VALIDATION` with `isValidationError` for a rejected password. These codes survive production
+serialization with fixed messages and code-only extensions. Each submission is a single attempt. An
+upstream redirect or a successful status other than `204` returns `502`.
 
 Nitro refreshes an expiring access token when possible before the SSR server plugin reads the
 token-free snapshot from the `httpOnly` cookie into Nuxt state. If refresh is temporarily
@@ -477,14 +484,15 @@ session state prepared by Nitro; the Nuxt application runtime does not execute a
 
 When `client.auth.enabled` is `true`, the module registers:
 
-| Method | Route                              | Contract                                                                                             |
-| ------ | ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `POST` | `/_directus/auth/login`            | Validates email (max 1024), password (max 512), optional OTP (max 6), and returns the safe snapshot. |
-| `POST` | `/_directus/auth/refresh`          | Refreshes the cookie session and returns the safe snapshot.                                          |
-| `POST` | `/_directus/auth/logout`           | Attempts upstream logout, clears local state, and returns `204`.                                     |
-| `GET`  | `/_directus/auth/session`          | Refreshes when needed, then returns the persisted safe snapshot or `null`.                           |
-| `POST` | `/_directus/auth/password-request` | Validates email (max 1024), then proxies it with the configured reset URL.                           |
-| `POST` | `/_directus/auth/password-reset`   | Validates the reset token (max 1024) and new password (max 512), then proxies them.                  |
+| Method | Route                              | Contract                                                                                                                     |
+| ------ | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/_directus/auth/login`            | Validates email (max 1024), password (max 512), optional OTP (max 6), and returns the safe snapshot.                         |
+| `POST` | `/_directus/auth/refresh`          | Refreshes the cookie session and returns the safe snapshot.                                                                  |
+| `POST` | `/_directus/auth/logout`           | Attempts upstream logout, clears local state, and returns `204`.                                                             |
+| `GET`  | `/_directus/auth/session`          | Refreshes when needed, then returns the persisted safe snapshot or `null`.                                                   |
+| `POST` | `/_directus/auth/password-request` | Validates email (max 1024), then proxies it with the configured reset URL.                                                   |
+| `POST` | `/_directus/auth/password-reset`   | Validates the reset token (max 1024) and new password (max 512), then proxies them.                                          |
+| `POST` | `/_directus/auth/accept-invite`    | Validates `inviteToken` (max 1024) and `password` (max 512), forwards the token and password to Directus, and returns `204`. |
 
 When `client.auth.magicLinks.enabled` is true, the module also registers
 `POST /_directus/auth/magic-links/request` and `POST /_directus/auth/magic-links/redeem`. The

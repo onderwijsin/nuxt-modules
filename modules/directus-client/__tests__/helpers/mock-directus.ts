@@ -1,4 +1,5 @@
 import { createServer, type Server } from "node:http";
+import { json } from "node:stream/consumers";
 
 export type RefreshBehavior = "success" | "transient" | "terminal";
 
@@ -19,6 +20,8 @@ export class MockDirectus {
   userDelayMs = 0;
   loginExpires = 1;
   requiredOtp: string | undefined;
+  readonly inviteAcceptRequests: { body: unknown; authorization?: string; cookie?: string }[] = [];
+  inviteAcceptResponse: { status: number; code?: string } = { status: 204 };
 
   /** Returns the number of login requests received by the mock.
    * @returns The login request count.
@@ -65,6 +68,8 @@ export class MockDirectus {
     this.userDelayMs = 0;
     this.loginExpires = 1;
     this.requiredOtp = undefined;
+    this.inviteAcceptRequests.length = 0;
+    this.inviteAcceptResponse = { status: 204 };
     this._lastItemsAuthorization = undefined;
     this.lastItemsUrl = undefined;
     this.lastPreviewHeader = undefined;
@@ -192,6 +197,28 @@ export class MockDirectus {
       if (request.url?.startsWith("/auth/logout")) {
         response.writeHead(200, { "content-type": "application/json" });
         response.end(JSON.stringify({}));
+        return;
+      }
+
+      if (request.method === "POST" && request.url === "/users/invite/accept") {
+        const body = await json(request);
+        this.inviteAcceptRequests.push({
+          body,
+          authorization: request.headers.authorization,
+          cookie: request.headers.cookie
+        });
+        const { status, code } = this.inviteAcceptResponse;
+        if (code) {
+          response.writeHead(status, { "content-type": "application/json" });
+          response.end(
+            JSON.stringify({
+              errors: [{ message: "private upstream details", extensions: { code, value: body } }]
+            })
+          );
+          return;
+        }
+        if (status === 307) response.setHeader("location", request.url);
+        response.writeHead(status).end();
         return;
       }
 

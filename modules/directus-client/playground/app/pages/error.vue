@@ -5,6 +5,7 @@ const toast = useToast();
 
 type DirectusErrorFlag =
   | "isNitroError"
+  | "isDirectusError"
   | "isInvalidAuthInput"
   | "isInvalidEmailInput"
   | "isInvalidPasswordInput"
@@ -69,6 +70,13 @@ const scenarios = [
     description: "The current user does not have permission to access a resource.",
     flag: "isForbiddenError",
     icon: "i-lucide-shield-x"
+  },
+  {
+    key: "invalidInvite",
+    title: "Invalid invitation",
+    description: "Directus rejected an invitation that is no longer valid.",
+    flag: "isDirectusError",
+    icon: "i-lucide-mail-x"
   },
   {
     key: "tokenExpired",

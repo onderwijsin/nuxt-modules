@@ -429,10 +429,18 @@ navigation.
 | `logout`           | `logout(): Promise<void>`                                | Attempts upstream logout, always clears local state and cookie, and emits `directus:auth:logout`. An upstream failure is rethrown after cleanup.                                                                                                                                |
 | `passwordRequest`  | `passwordRequest(email, meta?): Promise<void>`           | Requests a password-reset email using `client.auth.passwordResetUrl`.                                                                                                                                                                                                           |
 | `passwordReset`    | `passwordReset(token, password): Promise<void>`          | Completes a Directus password reset.                                                                                                                                                                                                                                            |
+| `acceptInvite`     | `acceptInvite(token, password): Promise<void>`           | Accepts a Directus invitation as a guest and sets the invitee's initial password. The application handles sign-in and navigation.                                                                                                                                               |
 | `requestMagicLink` | `requestMagicLink(email, meta?): Promise<void>`          | Requests a passwordless login link when magic links are enabled.                                                                                                                                                                                                                |
 | `redeemMagicLink`  | `redeemMagicLink(token, otp?): Promise<void>`            | Redeems a token, establishes the normal session, and emits `directus:auth:login`.                                                                                                                                                                                               |
 
 `meta` may be `{ turnstileToken?: string }` when Turnstile protection is enabled.
+
+`acceptInvite` posts to the same-origin `/_directus/auth/accept-invite` route and resolves when
+Directus returns `204 No Content`. Inspect rejections with `useDirectusError(error)`. An invalid
+invitation can return `INVALID_INVITE`, and a rejected password can return `FAILED_VALIDATION` with
+`isValidationError` set. These codes survive production serialization with fixed messages and
+code-only extensions. Each submission is a single attempt. An upstream redirect or a successful
+status other than `204` returns `502`.
 
 ### Current user
 
@@ -528,7 +536,7 @@ When `client.auth.enabled` is `false`, Directus session cookies are ignored: the
 refreshed, forwarded upstream, or added to the SSR payload. Proxy, preview, and unauthenticated
 access remain available.
 
-Authentication routes are registered under `/_directus/auth/`: `login`, `refresh`, `logout`,
+The session and password routes under `/_directus/auth/` are `login`, `refresh`, `logout`,
 `session`, `password-request`, and `password-reset`. SSR authentication bootstrap, the session
 route, and authenticated Directus requests refresh when the access token enters the configured
 safety window. They can also refresh an access token that has already expired; Directus decides
@@ -562,10 +570,10 @@ existing sessions. Removing a previous secret invalidates cookies still sealed w
 secret available during the overlap on every instance, and treat the shared Nitro storage mount as
 sensitive while sealed refresh results from the previous deployment can remain within its short TTL.
 
-The login and password-request routes accept emails up to 1024 characters. Login passwords and
-password-reset passwords may be up to 512 characters, login OTPs up to 6 characters, and
-password-reset tokens up to 1024 characters. Oversized values are rejected before they are forwarded
-to Directus.
+The login and password-request routes accept emails up to 1024 characters. Login, password-reset,
+and invitation passwords may be up to 512 characters. Login OTPs may be up to 6 characters, and
+password-reset and invitation tokens may be up to 1024 characters. Oversized values are rejected
+before they are forwarded to Directus.
 
 Authentication mutations require an `Origin` or `Referer` matching the application origin. Missing
 or cross-origin metadata is rejected with `403`, including when the session cookie uses

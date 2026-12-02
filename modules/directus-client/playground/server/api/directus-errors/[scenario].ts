@@ -16,6 +16,11 @@ const scenarios = {
     code: "INVALID_CREDENTIALS",
     message: "Invalid user credentials."
   },
+  invalidInvite: {
+    status: 400,
+    code: "INVALID_INVITE",
+    message: "Invalid invitation"
+  },
   tokenExpired: {
     status: 401,
     code: "TOKEN_EXPIRED",

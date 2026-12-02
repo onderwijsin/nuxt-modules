@@ -1,6 +1,7 @@
 /** Common Directus error codes that are useful when presenting UI feedback. */
 export type DirectusErrorCode =
   | "INVALID_CREDENTIALS"
+  | "INVALID_INVITE"
   | "INVALID_OTP"
   | "TOKEN_EXPIRED"
   | "INVALID_TOKEN"

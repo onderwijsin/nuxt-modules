@@ -22,6 +22,12 @@ Nitro validation maps to `INVALID_AUTH_INPUT`, `INVALID_EMAIL_INPUT`, `INVALID_P
 validator messages and metadata such as field, reason, bounds, and inclusivity. Raw inputs and
 secrets are not copied into extensions, and local Nitro codes are never added to Directus envelopes.
 
+Invitation acceptance preserves recognized upstream 4xx responses through the authentication error
+boundary. Its allowlist includes the existing authentication codes plus `INVALID_INVITE`,
+`INVALID_PAYLOAD`, and `FAILED_VALIDATION`. The boundary retains status and code and supplies fixed
+messages. Local validation identifies the invitation token as `inviteToken` and reports it as
+`INVALID_AUTH_INPUT`. Password issues use `INVALID_PASSWORD_INPUT`.
+
 ## Alternatives considered
 
 - Exposing transport-specific errors directly: rejected because it couples consumers to SDK and H3

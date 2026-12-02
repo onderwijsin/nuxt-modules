@@ -9,20 +9,35 @@ const authenticationCodeSchema = z.enum([
   "FORBIDDEN",
   "REQUESTS_EXCEEDED"
 ]);
-const authenticationMessages: Record<z.infer<typeof authenticationCodeSchema>, string> = {
+const inviteAcceptanceCodeSchema = z.enum([
+  ...authenticationCodeSchema.options,
+  "INVALID_INVITE",
+  "INVALID_PAYLOAD",
+  "FAILED_VALIDATION"
+]);
+const authenticationMessages: Record<z.infer<typeof inviteAcceptanceCodeSchema>, string> = {
   INVALID_OTP: "Invalid user OTP",
   INVALID_CREDENTIALS: "Invalid user credentials",
   INVALID_TOKEN: "Invalid token",
   TOKEN_EXPIRED: "Token expired",
   FORBIDDEN: "Forbidden",
-  REQUESTS_EXCEEDED: "Too many requests"
+  REQUESTS_EXCEEDED: "Too many requests",
+  INVALID_INVITE: "Invalid invitation",
+  INVALID_PAYLOAD: "Invalid invitation request",
+  FAILED_VALIDATION: "Password did not meet Directus validation requirements"
 };
-const authenticationErrorSchema = z.object({
-  statusCode: z.number().int().min(400).max(499),
-  data: z.object({
-    errors: z.array(z.object({ extensions: z.object({ code: authenticationCodeSchema }) })).min(1)
-  })
-});
+
+function createAuthenticationErrorSchema(
+  code: typeof authenticationCodeSchema | typeof inviteAcceptanceCodeSchema
+) {
+  return z.object({
+    statusCode: z.number().int().min(400).max(499),
+    data: z.object({ errors: z.array(z.object({ extensions: z.object({ code }) })).min(1) })
+  });
+}
+
+const authenticationErrorSchema = createAuthenticationErrorSchema(authenticationCodeSchema);
+const inviteAcceptanceErrorSchema = createAuthenticationErrorSchema(inviteAcceptanceCodeSchema);
 
 /**
  * Maps expected upstream authentication failures to a controlled production HTTP response.
@@ -31,10 +46,16 @@ const authenticationErrorSchema = z.object({
  * are excluded; unexpected failures remain unhandled so production error redaction still applies.
  *
  * @param error - Untrusted failure from an upstream authentication request.
+ * @param operation - Authentication operation whose upstream codes can be exposed.
  * @returns A handled H3 error, or undefined when the failure must remain private.
  */
-export function createDirectusAuthenticationError(error: unknown): H3Error | undefined {
-  const result = authenticationErrorSchema.safeParse(error);
+export function createDirectusAuthenticationError(
+  error: unknown,
+  operation: "session" | "accept-invite" = "session"
+): H3Error | undefined {
+  const schema =
+    operation === "accept-invite" ? inviteAcceptanceErrorSchema : authenticationErrorSchema;
+  const result = schema.safeParse(error);
   if (!result.success) return undefined;
   return createError({
     statusCode: result.data.statusCode,

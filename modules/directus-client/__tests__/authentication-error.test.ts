@@ -29,6 +29,7 @@ describe("Directus authentication error boundary", () => {
     new Error("network failure"),
     { statusCode: 500, data: { errors: [{ extensions: { code: "INVALID_OTP" } }] } },
     { statusCode: 401, data: { errors: [{ extensions: { code: "UNKNOWN" } }] } },
+    { statusCode: 400, data: { errors: [{ extensions: { code: "INVALID_INVITE" } }] } },
     { statusCode: 401, data: { errors: [] } },
     { statusCode: 401, data: { errors: [{ message: "malformed" }] } },
     {
