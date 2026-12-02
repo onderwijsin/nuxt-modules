@@ -468,6 +468,24 @@ the original Directus preview link to restore it. The initial HTTP request and s
 before cleanup can still see the token. Avoid full-URL analytics and redact tokens in hosting/proxy
 logs.
 
+### Early preview detection
+
+Use `isDirectusPreviewUrl` from `@onderwijsin/nuxt-directus-client/runtime` before starting browser
+analytics or when a Nitro handler needs a synchronous flag check.
+
+```ts
+import { isDirectusPreviewUrl } from "@onderwijsin/nuxt-directus-client/runtime";
+
+// Inside a .client.ts plugin
+const { directusClient } = useRuntimeConfig().public;
+const isPreview = isDirectusPreviewUrl(window.location.search, directusClient?.preview);
+```
+
+In Nitro, use the same import and pass `getRequestURL(event).search` with
+`useRuntimeConfig(event).public.directusClient?.preview`. The check requires enabled preview options
+and accepts any `true` value under the configured preview key, including repeated flags. Use the
+preview-aware item APIs for credential handling and version selection.
+
 ## Auto-imported SDK commands
 
 The default auto-imports are `readItem` and `readItems`. The supported command names for

@@ -328,9 +328,12 @@ async function runFocusedAssertions(port, profile, directusMock, sentryV11) {
   );
   for (const module of profile.modules) {
     const layer = getLayerName(module);
+    const search = layer === "directus-client" ? "?preview=true" : "";
     await readJson(
-      await waitForResponse(`http://127.0.0.1:${port}/api/sanity/${layer}`),
-      (body) => body.layer === layer
+      await waitForResponse(`http://127.0.0.1:${port}/api/sanity/${layer}${search}`),
+      (body) =>
+        body.layer === layer &&
+        (layer !== "directus-client" || body.isPreview === !directusDisabled)
     );
     if (layer === "sentry-config") {
       const previewQuery = sentryV11
@@ -557,9 +560,16 @@ async function runFocusedAssertions(port, profile, directusMock, sentryV11) {
           !body.some((component) => ["Reference", "RelatedItemList"].includes(component.name))
       );
     }
-    const page = await (await waitForResponse(`http://127.0.0.1:${port}/sanity/${layer}`)).text();
+    const page = await (
+      await waitForResponse(`http://127.0.0.1:${port}/sanity/${layer}${search}`)
+    ).text();
     if (!page.includes(`data-sanity="${layer}"`) || !page.includes(layer))
       throw new Error(`External consumer page assertion failed for layer ${layer}.`);
+    if (
+      layer === "directus-client" &&
+      !page.includes(`data-directus-preview="${!directusDisabled}"`)
+    )
+      throw new Error("Packed Directus client did not detect preview in the host app page.");
     if (
       layer === "loops-renderer" &&
       (!page.includes("<article data-loops-island") ||

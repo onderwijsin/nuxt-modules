@@ -373,6 +373,27 @@ The initial HTTP request still contains the token, and scripts running before cl
 Avoid recording full preview URLs in analytics and configure request-log redaction at your
 hosting/proxy boundary.
 
+### Detect preview before route state is available
+
+Import `isDirectusPreviewUrl` from `@onderwijsin/nuxt-directus-client/runtime` in app code or Nitro.
+For example, check the initial URL in a client plugin before starting analytics:
+
+```ts
+import { isDirectusPreviewUrl } from "@onderwijsin/nuxt-directus-client/runtime";
+
+export default defineNuxtPlugin(() => {
+  const { directusClient } = useRuntimeConfig().public;
+  if (isDirectusPreviewUrl(window.location.search, directusClient?.preview)) return;
+
+  // Start analytics here.
+});
+```
+
+Use a `.client.ts` plugin for this example. In a Nitro handler, pass `getRequestURL(event).search`
+and `useRuntimeConfig(event).public.directusClient?.preview` to the same utility. The check returns
+`true` when preview is enabled and at least one value for the configured preview key is `true`. Use
+the preview-aware item APIs for credential handling and version selection.
+
 ## Authentication
 
 Enable authentication with `directusClient.client.auth.enabled: true`:
