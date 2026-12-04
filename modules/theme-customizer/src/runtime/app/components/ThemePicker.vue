@@ -3,14 +3,12 @@ import { useGeneratedPalette } from "../composables/generated-palette.client";
 import { useThemeCustomizerStore } from "../stores/theme-customizer";
 import { NEUTRAL_COLORS } from "../utils/constants";
 import { colorLabel } from "../utils/theme";
-import type { AppConfig } from "nuxt/schema";
 import { useThemeCustomizerConfirmDialog } from "../composables/confirm-dialog";
 
 import { computed, reactive, useAppConfig, useRuntimeConfig } from "#imports";
 
-type ThemeRadius = AppConfig["ui"]["radius"];
-
 const appConfig = useAppConfig();
+type ThemeRadius = typeof appConfig.ui.radius;
 const runtimeConfig = useRuntimeConfig();
 const { errors, generatePalette, loading, removeGeneratedPalette, resetPalette } =
   useGeneratedPalette();

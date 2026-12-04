@@ -16,10 +16,6 @@ vi.mock("@nuxt/kit", () => ({
 
 vi.mock("@onderwijsin/nuxt-module-utils/build", () => ({
   enabled: { default: () => ({}) },
-  moduleDependenciesWhenEnabled: (
-    options: false | { enabled?: boolean } | undefined,
-    dependencies: Record<string, unknown>
-  ) => (options === false || options?.enabled === false ? {} : dependencies),
   moduleSetup: (_name: string, options: { enabled?: boolean }) => ({
     start: vi.fn(),
     end: vi.fn(),
@@ -92,14 +88,21 @@ describe("storage-admin module setup", () => {
     expect(extendPages).not.toHaveBeenCalled();
   });
 
-  it("does not require Nuxt UI when the development page is disabled", async () => {
-    const module = (await import("../src/module")).default as any;
-
+  it("requires Nuxt UI only when the development page is enabled", async () => {
+    const module = (await import("../src/module")).default;
+    const dependencies = Reflect.get(module, "moduleDependencies");
+    const dev = { dev: true, modules: [] };
+    expect(dependencies({ options: dev })).toEqual({});
     expect(
-      module.moduleDependencies({
-        options: { dev: true, storageAdmin: { enabled: true, ui: { enabled: false } } }
+      dependencies({
+        options: { ...dev, storageAdmin: { enabled: true, ui: { enabled: false } } }
       })
     ).toEqual({});
+    expect(
+      dependencies({
+        options: { ...dev, modules: [[module, { enabled: true }]] }
+      })
+    ).toEqual({ "@nuxt/ui": { version: "^4.0.0" } });
   });
 
   it("warns when the explicit development authentication bypass is enabled", async () => {

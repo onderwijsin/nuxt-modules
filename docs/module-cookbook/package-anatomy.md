@@ -55,9 +55,9 @@ modules/<module-name>/
 
 Tests belong to the package they exercise. Use the public naming convention
 `@onderwijsin/nuxt-<module-name>`. Published packages need repository metadata, an author, a README,
-changelog, Node.js `>=24`, and exports for the generated module and declarations. Put consumer
-runtime dependencies in `dependencies`, tooling in `devDependencies`, and use `workspace:*` for
-private workspace dependencies.
+changelog, Node.js `>=24`, and exports for the generated module and declarations. Use
+[dependency management](dependency-management.md) to classify runtime imports, tooling, and
+application-owned integrations. Use `workspace:*` for private workspace dependencies.
 
 The package's generated entrypoints normally follow this shape:
 

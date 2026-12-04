@@ -17,7 +17,7 @@ describe("tailwind breakpoint module", () => {
       meta: {
         name: "@onderwijsin/nuxt-tailwind-breakpoint",
         configKey: "tailwindBreakpoint",
-        compatibility: { nuxt: "^4.0.0" }
+        compatibility: { nuxt: "^4.1.0" }
       },
       moduleDependencies: { "@nuxt/ui": { version: "^4.0.0" } }
     });

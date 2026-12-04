@@ -10,6 +10,8 @@ invalidation. It is CMS-agnostic and deliberately does not expose generic storag
 
 ## Install and enable
 
+Requires Nuxt `^4.1.0` and Node.js 24 or newer.
+
 ```sh
 pnpm add @onderwijsin/nuxt-cache unstorage
 ```

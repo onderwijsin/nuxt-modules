@@ -19,11 +19,11 @@ The module will likely grow over time with additional form utilities as common p
 ## Installation
 
 ```sh
-pnpm add @onderwijsin/nuxt-ui-form-extensions @nuxt/ui
+pnpm add @onderwijsin/nuxt-ui-form-extensions @nuxt/ui vue
 ```
 
-The application supplies `@nuxt/ui` as a peer dependency so module runtime code shares the
-application's instances. Nuxt module registration remains automatic.
+The application supplies `@nuxt/ui` and Vue `^3.5.0` as peer dependencies so module runtime code
+shares the application's instances. Nuxt module registration remains automatic.
 
 Register the module in `nuxt.config.ts`:
 
@@ -48,8 +48,7 @@ Tailwind CSS setup.
 
 ## Compatibility
 
-- Nuxt 4
+- Nuxt `^4.1.0`
 - Node.js 24 or newer; Node.js 22 may work but is untested and unsupported
 
-Developed and tested against Node.js 24 and Nuxt 4.5.x. Versions outside the current CI matrix are
-not continuously tested. Nuxt 3 is not guaranteed.
+Continuous validation uses Node.js 24 and the workspace's pinned Nuxt version.

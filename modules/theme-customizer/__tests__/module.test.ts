@@ -87,7 +87,7 @@ describe("theme customizer module", () => {
     expect(moduleDefinition.meta).toMatchObject({
       name: "@onderwijsin/nuxt-theme-customizer",
       configKey: "themeCustomizer",
-      compatibility: { nuxt: "^4.0.0" }
+      compatibility: { nuxt: "^4.6.2" }
     });
     expect(moduleDefinition.moduleDependencies({ options: {} })).toEqual({
       "@nuxt/ui": { version: "^4.6.1" },

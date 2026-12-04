@@ -43,15 +43,15 @@ const MODULE_NAME = resolveModuleName("directus-sitemaps");
 
 /** Registers Directus-backed sources for @nuxtjs/sitemap. */
 export default defineNuxtModule<ModuleOptions>({
-  meta: { name: MODULE_NAME, configKey: MODULE_KEY, version, compatibility: { nuxt: "^4.0.0" } },
+  meta: { name: MODULE_NAME, configKey: MODULE_KEY, version, compatibility: { nuxt: "^4.6.2" } },
   defaults: {
     enabled: true,
     collections: []
   },
   moduleDependencies: (nuxt): ModuleDependencies => {
     const dependencies = moduleDependenciesWhenEnabled(nuxt.options.directusSitemaps, {
-      "@onderwijsin/nuxt-directus-client": { version: ">=0.4.0" },
-      "@nuxtjs/sitemap": { version: ">=8.0.0" }
+      "@onderwijsin/nuxt-directus-client": { version: ">=0.4.0 <1.0.0" },
+      "@nuxtjs/sitemap": { version: "^8.0.0" }
     });
 
     if (

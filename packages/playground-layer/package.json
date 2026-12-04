@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "@iconify-json/lucide": "catalog:",
-    "@nuxt/ui": "catalog:"
+    "@nuxt/ui": "catalog:",
+    "tailwindcss": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

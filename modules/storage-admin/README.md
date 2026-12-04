@@ -4,7 +4,7 @@
 allowed** Nitro storage mounts. It is intended for operational tooling, debugging, and controlled
 maintenance—not as a general application data API.
 
-Requires Nuxt 4 and Node.js 24 or later. Node.js 22 may work but is untested and unsupported.
+Requires Nuxt `^4.1.0` and Node.js 24 or later. Node.js 22 may work but is untested and unsupported.
 
 The module is disabled by default. It never exposes every `useStorage()` mount implicitly.
 
@@ -14,9 +14,9 @@ The module is disabled by default. It never exposes every `useStorage()` mount i
 pnpm add @onderwijsin/nuxt-storage-admin @nuxt/ui vue
 ```
 
-The application supplies `@nuxt/ui`, `vue` as peer dependencies so module runtime code shares the
-application's instances. Nuxt module registration remains automatic. `@nuxt/ui` is optional when the
-development browser is disabled (`ui.enabled: false`).
+The application supplies Vue as a peer. Install the optional `@nuxt/ui` peer for the development
+browser. API-only applications can set `ui.enabled: false`. Nuxt registers UI when the enabled
+module exposes the development browser.
 
 ```ts
 export default defineNuxtConfig({
@@ -292,6 +292,4 @@ represented as `path: null`.
 
 ## Compatibility
 
-Developed and tested against Node.js 24 and Nuxt 4.5.x. The package declares Node.js >=24 and may
-work with other Nuxt versions permitted by its package metadata, but versions outside the current CI
-matrix are not continuously tested. Nuxt 3 is not guaranteed.
+Continuous validation uses Node.js 24 and the workspace's pinned Nuxt version.

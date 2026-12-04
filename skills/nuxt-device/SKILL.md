@@ -12,6 +12,8 @@ result is a reactive presentation helper, not a security boundary.
 
 ## Install and register
 
+Requires Nuxt `^4.1.0` and Node.js 24 or newer.
+
 ```sh
 pnpm add @onderwijsin/nuxt-device vue
 ```

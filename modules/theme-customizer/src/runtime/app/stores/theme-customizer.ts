@@ -2,7 +2,7 @@ import type {} from "pinia-plugin-persistedstate";
 import { defineStore } from "pinia";
 import { kebabCase, titleCase } from "scule";
 import { reactive, ref } from "#imports";
-import { useAppConfig, useRuntimeConfig } from "nuxt/app";
+import { useAppConfig, useRuntimeConfig } from "#app";
 import { fromEntries } from "@onderwijsin/nuxt-module-utils/shared";
 import { z } from "zod";
 

@@ -6,38 +6,31 @@ Directus schema, slug field, or SEO structure.
 
 ## Requirements
 
-| Package                             | Why it is needed                                                                 |
-| ----------------------------------- | -------------------------------------------------------------------------------- |
-| `@onderwijsin/nuxt-directus-client` | Provides the server-side Directus client used by the default collection fetcher. |
-| `@nuxtjs/sitemap`                   | Renders the registered dynamic source as sitemap XML.                            |
-| `@onderwijsin/nuxt-directus-config` | Optional; enables executable shared mappers and fetchers.                        |
+| Package                             | What the application supplies                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------ |
+| `@onderwijsin/nuxt-directus-client` | Required peer `>=0.4.0 <1.0.0` for the server-side Directus client.                  |
+| `@nuxtjs/sitemap`                   | Required peer `^8.0.0` for sitemap XML.                                              |
+| `@onderwijsin/nuxt-directus-config` | Optional module for shared `directus.config.ts` with executable mappers or fetchers. |
 
 ## Installation
 
 ```sh
-pnpm add @onderwijsin/nuxt-directus-client @nuxtjs/sitemap @onderwijsin/nuxt-directus-sitemaps
+pnpm add @onderwijsin/nuxt-directus-sitemaps '@onderwijsin/nuxt-directus-client@>=0.4.0 <1.0.0' '@nuxtjs/sitemap@^8.0.0'
 ```
 
-Install `@onderwijsin/nuxt-directus-config` too when you need shared executable mappers or custom
-fetchers:
-
-```sh
-pnpm add @onderwijsin/nuxt-directus-config
-```
-
-Register the shared config module before its consumers:
+Install both required peers directly in the Nuxt application. Sitemaps registers them through Nuxt.
+Keep existing module entries if you configure the integrations explicitly.
 
 ```ts
 // nuxt.config.ts
 export default defineNuxtConfig({
-  modules: [
-    "@onderwijsin/nuxt-directus-config",
-    "@onderwijsin/nuxt-directus-client",
-    "@onderwijsin/nuxt-directus-sitemaps",
-    "@nuxtjs/sitemap"
-  ]
+  modules: ["@onderwijsin/nuxt-directus-sitemaps"]
 });
 ```
+
+When you use shared `directus.config.ts`, install `@onderwijsin/nuxt-directus-config` and add it
+before Sitemaps in `modules`. Declarative `directusSitemaps` options need only the two required
+peers.
 
 ## Configuration
 
@@ -228,5 +221,6 @@ This package is a Nuxt module and does not expose runtime composables or client 
 it through `directusSitemaps`, `directus.config.ts`, and the sitemap source endpoint described
 above.
 
-Requires Nuxt 4, Node.js 24+, `@onderwijsin/nuxt-directus-client` 0.4+, and `@nuxtjs/sitemap` 8+. It
-uses Nitro-compatible server APIs and supports Node and edge-style Nitro deployments.
+Requires Nuxt `^4.6.2`, Node.js 24+, `@onderwijsin/nuxt-directus-client` `>=0.4.0 <1.0.0`, and
+`@nuxtjs/sitemap` `^8.0.0`. It uses Nitro-compatible server APIs and supports Node and edge-style
+Nitro deployments.

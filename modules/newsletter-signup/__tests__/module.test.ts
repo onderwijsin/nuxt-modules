@@ -110,7 +110,7 @@ describe("newsletter signup module setup", () => {
   it("does not override consumer API Shield configuration", async () => {
     const module = (await import("../src/module")).default;
     expect(getModuleDependencies(module, { options: {} })).toMatchObject({
-      "@nuxt/ui": { version: ">=4.0.0" },
+      "@nuxt/ui": { version: "^4.0.0" },
       "@onderwijsin/nuxt-simple-rate-limiter": { version: "*" }
     });
     expect(getModuleDependencies(module, { options: { newsletterSignup: false } })).toEqual({});

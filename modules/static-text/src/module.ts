@@ -44,7 +44,7 @@ export default defineNuxtModule<ModuleOptions>({
     configKey: MODULE_KEY,
     version,
     compatibility: {
-      nuxt: "^4.0.0"
+      nuxt: "^4.1.0"
     }
   },
   defaults: DEFAULTS,

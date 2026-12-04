@@ -15,11 +15,11 @@ unsupported content.
 Install the module:
 
 ```sh
-pnpm add @onderwijsin/nuxt-loops-renderer @nuxt/ui @onderwijsin/loops-core
+pnpm add @onderwijsin/nuxt-loops-renderer @nuxt/ui vue @onderwijsin/loops-core
 ```
 
-The application supplies `@nuxt/ui` as a peer dependency so module runtime code shares the
-application's instances. Nuxt module registration remains automatic.
+The application supplies `@nuxt/ui` and Vue `^3.5.0` as peer dependencies so module runtime code
+shares the application's instances. Nuxt module registration remains automatic.
 
 Register it in `nuxt.config.ts`:
 
@@ -359,11 +359,10 @@ needed by the current presentation to the client renderer.
 
 ## Compatibility
 
-- Nuxt 4
+- Nuxt `^4.1.0`
 - Node.js 24 or newer; Node.js 22 may work but is untested and unsupported
 
-Developed and tested against Node.js 24 and Nuxt 4.5.x. Versions outside the current CI matrix are
-not continuously tested. Nuxt 3 is not guaranteed.
+Continuous validation uses Node.js 24 and the workspace's pinned Nuxt version.
 
 ## License
 

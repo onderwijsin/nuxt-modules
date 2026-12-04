@@ -13,19 +13,17 @@ export default defineNuxtModule<ModuleOptions>({
   meta: {
     name: "@onderwijsin/nuxt-example",
     configKey: "example",
-    compatibility: { nuxt: "^4.0.0" }
+    compatibility: { nuxt: "^4.1.0" }
   },
   setup(options, nuxt) {}
 });
 ```
 
 Type and document non-obvious options. Add Zod validation only when options have a required or
-constrained runtime shape. Declare Nuxt module dependencies with `moduleDependencies` and declare
-their packages in `dependencies` or `peerDependencies` according to ownership. Application-owned
-integrations belong in `peerDependencies`, with exact catalog pins in `devDependencies`;
-`moduleDependencies` still handles Nuxt registration and compatibility checks. Use optional peer
-metadata for integrations that can be disabled, and document which features require installation. Do
-not use deprecated `installModule`.
+constrained runtime shape. Use `moduleDependencies` for Nuxt registrations in place of the
+deprecated `installModule`. Declare the packages in `dependencies` or `peerDependencies` according
+to ownership. See [dependency management](dependency-management.md) for range alignment, optional
+peers, and validation against a packed consumer.
 
 ## Runtime directories
 

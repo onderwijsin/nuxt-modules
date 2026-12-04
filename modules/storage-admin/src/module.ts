@@ -9,13 +9,13 @@ import {
 import { defu } from "defu";
 import type { ModuleDependencies } from "@nuxt/schema";
 import {
-  moduleDependenciesWhenEnabled,
   moduleSetup,
   resolveLoggerScope,
   resolveModuleName,
   transpileRuntime,
   validateModuleOptions
 } from "@onderwijsin/nuxt-module-utils/build";
+import { isArray, isRecord } from "@onderwijsin/nuxt-module-utils/shared";
 import { version } from "../package.json";
 import { storageAdminOptionsSchema } from "./config/options.schema";
 import type { ModuleOptions } from "./config/options.schema";
@@ -24,21 +24,27 @@ const MODULE_KEY = "storageAdmin";
 const MODULE_NAME = resolveModuleName(MODULE_KEY);
 
 /** Registers protected CRUD endpoints for configured Nitro storage mounts. */
-export default defineNuxtModule<ModuleOptions>({
+const storageAdminModule = defineNuxtModule<ModuleOptions>({
   meta: {
     name: MODULE_NAME,
     configKey: MODULE_KEY,
     version,
-    compatibility: { nuxt: "^4.0.0" }
+    compatibility: { nuxt: "^4.1.0" }
   },
-  moduleDependencies: (nuxt): ModuleDependencies =>
-    nuxt.options.dev &&
-    nuxt.options.storageAdmin !== false &&
-    nuxt.options.storageAdmin?.ui?.enabled !== false
-      ? moduleDependenciesWhenEnabled(nuxt.options.storageAdmin, {
-          "@nuxt/ui": { version: "^4.0.0" }
-        })
-      : {},
+  moduleDependencies: (nuxt): ModuleDependencies => {
+    const configured = nuxt.options.storageAdmin;
+    if (!nuxt.options.dev || configured === false) return {};
+
+    // Nuxt discovers module dependencies before merging inline module options.
+    const inline = nuxt.options.modules.find(
+      (entry) => isArray(entry) && (entry[0] === MODULE_NAME || entry[0] === storageAdminModule)
+    );
+    const options =
+      isArray(inline) && isRecord(inline[1]) ? defu(inline[1], configured) : configured;
+    if (!isRecord(options) || options.enabled !== true) return {};
+    if (isRecord(options.ui) && options.ui.enabled === false) return {};
+    return { "@nuxt/ui": { version: "^4.0.0" } };
+  },
   defaults: {
     enabled: false,
     internalKeyPrefixes: ["__cache_meta:"],
@@ -117,3 +123,5 @@ export default defineNuxtModule<ModuleOptions>({
     end();
   }
 });
+
+export default storageAdminModule;

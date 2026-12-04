@@ -42,7 +42,7 @@ export default defineNuxtModule<ModuleOptions>({
     configKey: MODULE_KEY,
     version,
     compatibility: {
-      nuxt: "^4.0.0"
+      nuxt: "^4.1.0"
     }
   },
   defaults: {
@@ -52,7 +52,7 @@ export default defineNuxtModule<ModuleOptions>({
   },
   moduleDependencies: (nuxt): ModuleDependencies =>
     moduleDependenciesWhenEnabled(nuxt.options.loopsRenderer, {
-      "@nuxt/ui": { version: ">=4.0.0" }
+      "@nuxt/ui": { version: "^4.0.0" }
     }),
   setup(options, nuxt) {
     const log = useLogger(resolveLoggerScope(MODULE_KEY));

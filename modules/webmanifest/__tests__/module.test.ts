@@ -42,7 +42,7 @@ describe("webmanifest module", () => {
     expect(definition.meta).toMatchObject({
       name: "@onderwijsin/nuxt-webmanifest",
       configKey: "webmanifest",
-      compatibility: { nuxt: "^4.0.0" }
+      compatibility: { nuxt: "^4.6.2" }
     });
     expect(definition.moduleDependencies({ options: {} })).toEqual({
       "@nuxt/image": { version: ">=2.0.0" },

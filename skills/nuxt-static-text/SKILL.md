@@ -13,6 +13,8 @@ utility, not a locale system or ICU message formatter.
 
 ## Install and register
 
+Requires Nuxt `^4.1.0` and Node.js 24 or newer.
+
 ```sh
 pnpm add @onderwijsin/nuxt-static-text
 ```

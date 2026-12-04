@@ -47,7 +47,6 @@
     "@onderwijsin/nuxt-module-utils": "workspace:^",
     "@tailwindcss/typography": "catalog:",
     "defu": "catalog:",
-    "simple-icons": "catalog:",
     "tailwindcss": "catalog:",
     "zod": "catalog:"
   },
@@ -56,10 +55,12 @@
     "@nuxt/ui": "catalog:",
     "nuxt": "catalog:",
     "typescript": "catalog:",
-    "unbuild": "catalog:"
+    "unbuild": "catalog:",
+    "vue": "catalog:"
   },
   "peerDependencies": {
-    "@nuxt/ui": "^4.0.0"
+    "@nuxt/ui": "^4.0.0",
+    "vue": "^3.5.0"
   },
   "engines": {
     "node": ">=24"

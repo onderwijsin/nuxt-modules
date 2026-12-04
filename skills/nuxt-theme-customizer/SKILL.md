@@ -9,6 +9,8 @@ Use this skill when integrating `@onderwijsin/nuxt-theme-customizer` into a Nuxt
 
 ## Requirements
 
+Requires Nuxt `^4.6.2` and Node.js 24 or newer.
+
 When the module is enabled, it registers its required Nuxt UI, Pinia, and persisted-state
 integrations. Configure at least one complete named palette under `themeCustomizer.primary`. There
 is no default primary color. Every palette must define the eleven Tailwind shades `50`, `100`,

@@ -6,9 +6,9 @@ description:
 
 # Tailwind breakpoint badge
 
-Requires Node.js 24+, Nuxt 4, Nuxt UI 4, VueUse 14 or 15, Vue 3.5+, and Tailwind CSS 4.
+Requires Node.js 24+, Nuxt `^4.1.0`, Nuxt UI 4, VueUse 14 or 15, Vue 3.5+, and Tailwind CSS 4.
 
-1. Install `@onderwijsin/nuxt-tailwind-breakpoint`, `@nuxt/ui`, and `@vueuse/core`.
+1. Install `@onderwijsin/nuxt-tailwind-breakpoint`, `@nuxt/ui`, `@vueuse/core`, and Vue.
 2. Add `"@onderwijsin/nuxt-tailwind-breakpoint"` to `modules` in `nuxt.config.ts`. The module
    registers Nuxt UI; retain the application's normal Nuxt UI CSS and `<UApp>` setup.
 3. Use `@import "tailwindcss" theme(static);` followed by `@import "@nuxt/ui";` in app CSS so unused

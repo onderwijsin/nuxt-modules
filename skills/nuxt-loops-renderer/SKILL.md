@@ -29,11 +29,11 @@ API client, or general-purpose HTML renderer.
 ## Install and register
 
 ```sh
-pnpm add @onderwijsin/nuxt-loops-renderer @nuxt/ui @onderwijsin/loops-core
+pnpm add @onderwijsin/nuxt-loops-renderer @nuxt/ui vue @onderwijsin/loops-core
 ```
 
-The application supplies `@nuxt/ui` as a peer dependency so module runtime code shares the
-application's instances. Nuxt module registration remains automatic.
+The application supplies `@nuxt/ui` and Vue `^3.5.0` as peer dependencies so module runtime code
+shares the application's instances. Nuxt module registration remains automatic.
 
 ```ts
 // nuxt.config.ts
@@ -50,7 +50,8 @@ In the consuming application's main CSS file, import the module stylesheet:
 @import "@onderwijsin/nuxt-loops-renderer";
 ```
 
-The module targets Nuxt 4 and Node.js 24+. `LoopsRenderer` is auto-imported after registration.
+The module targets Nuxt `^4.1.0` and Node.js 24+. `LoopsRenderer` is auto-imported after
+registration.
 
 ## Reactive rendering
 

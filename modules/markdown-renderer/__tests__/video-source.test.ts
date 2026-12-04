@@ -26,11 +26,17 @@ describe("video source plugin", () => {
     "https://other.example.com/clip.mp4",
     "http://other.example.com/clip.mp4",
     "//other.example.com/clip.mp4",
-    "blob:https://example.com/id",
-    "data:video/mp4;base64,AAAA"
+    "blob:https://example.com/id"
   ])("preserves the absolute source %s", async (src) => {
     const result = await parseMarkdown(`:video{src="${src}"}`, { plugins: [videoSourcePlugin()] });
     expect(result.nodes).toEqual([["video", { src }]]);
+  });
+
+  it("lets Comark sanitize data URLs in video sources", async () => {
+    const result = await parseMarkdown(':video{src="data:video/mp4;base64,AAAA"}', {
+      plugins: [videoSourcePlugin()]
+    });
+    expect(result.nodes).toEqual([["video", {}]]);
   });
 
   it("leaves other elements and videos without a source unchanged", async () => {

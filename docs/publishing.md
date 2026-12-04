@@ -58,6 +58,13 @@ Keep one public-package concern per file, including when several entries contrib
 release. Feature entries should note unchanged peer requirements when those matter for adoption;
 they should not introduce new requirements that the package does not actually have.
 
+The workspace enables Changesets' experimental `onlyUpdatePeerDependentsWhenOutOfRange` option. An
+internal peer's minor or major release only triggers an automatic major bump for a dependent when
+the new peer version falls outside its declared range. Choose the release level for explicit
+consumer changes in the Changeset and verify the resulting versions with `pnpm changeset:status`.
+For example, the Sitemaps 0.4 minor documents a breaking install change while its peer range still
+accepts Directus Client 0.14.
+
 ## Release flow
 
 ### 1. Prepare the release

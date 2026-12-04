@@ -33,7 +33,7 @@ export default defineNuxtModule<ModuleOptions>({
     name: MODULE_NAME,
     configKey: MODULE_KEY,
     version,
-    compatibility: { nuxt: "^4.0.0" }
+    compatibility: { nuxt: "^4.1.0" }
   },
   defaults: DEFAULTS,
   setup(rawOptions, nuxt) {

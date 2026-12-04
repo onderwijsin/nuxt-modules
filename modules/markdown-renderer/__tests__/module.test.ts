@@ -37,15 +37,15 @@ describe("markdown renderer module", () => {
     expect(Reflect.get(markdownRendererModule, "meta")).toMatchObject({
       name: "@onderwijsin/nuxt-markdown-renderer",
       configKey: "markdownRenderer",
-      compatibility: { nuxt: "^4.0.0" }
+      compatibility: { nuxt: "^4.6.3" }
     });
   });
 
   it("declares renderer dependencies", () => {
     const dependencies = Reflect.get(markdownRendererModule, "moduleDependencies")({ options: {} });
     expect(dependencies).toEqual({
-      "@comark/nuxt": { version: ">=0.6.2" },
-      "@nuxt/ui": { version: ">=4.0.0" },
+      "@comark/vue": { version: "^0.10.0" },
+      "@nuxt/ui": { version: "^4.0.0" },
       "nuxt-component-meta": {
         version: ">=0.18.0",
         defaults: {

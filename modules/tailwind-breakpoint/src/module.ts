@@ -8,7 +8,7 @@ export default defineNuxtModule({
     name: resolveModuleName("tailwindBreakpoint"),
     configKey: "tailwindBreakpoint",
     version,
-    compatibility: { nuxt: "^4.0.0" }
+    compatibility: { nuxt: "^4.1.0" }
   },
   moduleDependencies: { "@nuxt/ui": { version: "^4.0.0" } },
   setup(_options, nuxt) {

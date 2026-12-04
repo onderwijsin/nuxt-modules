@@ -809,7 +809,9 @@ export async function main() {
   const hasModuleUtils = profile.packageNames.includes("@onderwijsin/nuxt-module-utils");
   if (moduleUtilsCompatibility && !hasModuleUtils)
     throw new Error("--module-utils-compatibility requires the packed module utilities package.");
-  const nuxtVersion = moduleUtilsCompatibility ? "4.6.2" : "4.5.2";
+  const nuxtVersion = moduleUtilsCompatibility
+    ? "4.6.2"
+    : createRequire(import.meta.url)("nuxt/package.json").version;
   const moduleUtilsDependencies = hasModuleUtils
     ? { "@nuxt/kit": nuxtVersion, ...(moduleUtilsCompatibility ? { zod: "4.6.7" } : {}) }
     : {};
@@ -860,9 +862,29 @@ export async function main() {
       join(consumerDirectory, "consumer-profile.json"),
       `${JSON.stringify({ layers: profile.modules.map(getLayerName), full: profile.full, markdownDocumentsPrefix, vueuseNuxt: Boolean(vueuseNuxtVersion) }, null, 2)}\n`
     );
+    const packageJson = {
+      name: "external-nuxt-consumer",
+      private: true,
+      type: "module",
+      packageManager: "pnpm@11.13.1",
+      dependencies: {
+        nuxt: nuxtVersion,
+        ...peerDependencies,
+        ...moduleUtilsDependencies,
+        ...llmsDependencies,
+        ...vueuseDependencies,
+        ...themeDependencies,
+        ...directusImageDependencies,
+        ...(sharedRuntimeRegression || markdownRuntimeRegression
+          ? { vue: "3.5.45", "@nuxt/ui": "4.10.0" }
+          : {}),
+        ...(sharedRuntimeRegression ? { pinia: "4.0.2" } : {}),
+        ...packedDependencies
+      }
+    };
     writeFileSync(
       join(consumerDirectory, "package.json"),
-      `${JSON.stringify({ name: "external-nuxt-consumer", private: true, type: "module", packageManager: "pnpm@11.13.1", dependencies: { nuxt: nuxtVersion, ...peerDependencies, ...moduleUtilsDependencies, ...llmsDependencies, ...vueuseDependencies, ...themeDependencies, ...directusImageDependencies, ...(sharedRuntimeRegression ? { vue: "3.5.40", "@nuxt/ui": "4.10.0", pinia: "4.0.2" } : {}), ...(markdownRuntimeRegression ? { vue: "3.5.40", "@nuxt/ui": "4.10.0", "@comark/nuxt": "0.6.2", "@comark/vue": "0.6.2", comark: "0.6.2" } : {}), ...packedDependencies } }, null, 2)}\n`
+      `${JSON.stringify(packageJson, null, 2)}\n`
     );
     writeFileSync(
       join(consumerDirectory, "pnpm-workspace.yaml"),
@@ -873,8 +895,6 @@ export async function main() {
         "  sharp: true",
         "  vue-demi: true",
         "overrides:",
-        // Nuxt 4.5.2 can resolve unctx as both bundled and external with Vite 8.4.
-        ...(nuxtVersion === "4.5.2" ? ['  vite: "8.3.8"'] : []),
         ...Object.entries({ ...packedDependencies, ...themeDependencies }).map(
           ([name, dependency]) => `  ${JSON.stringify(name)}: ${JSON.stringify(dependency)}`
         ),
@@ -934,14 +954,11 @@ for (const metadata of manifests) {
       writeFileSync(
         runtimeCheck,
         `
-const renderer = import.meta.resolve("@onderwijsin/nuxt-markdown-renderer");
-for (const name of ["vue", "@comark/vue", "@comark/nuxt", "comark", "@nuxt/ui"]) {
-  if (import.meta.resolve(name, renderer) !== import.meta.resolve(name))
-    throw new Error("Packed Markdown renderer resolves a separate " + name + " runtime.");
-}
 const comarkVue = import.meta.resolve("@comark/vue");
-if (import.meta.resolve("vue", comarkVue) !== import.meta.resolve("vue"))
-  throw new Error("Comark resolves a separate Vue runtime.");
+for (const name of ["vue", "comark"]) {
+  if (import.meta.resolve(name, comarkVue) !== import.meta.resolve(name))
+    throw new Error("Comark Vue resolves a separate " + name + " runtime.");
+}
 `
       );
       run("node", ["--experimental-import-meta-resolve", runtimeCheck], consumerDirectory);

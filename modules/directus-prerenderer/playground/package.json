@@ -8,8 +8,11 @@
     "build": "nuxt build"
   },
   "dependencies": {
+    "@nuxt/kit": "catalog:",
     "@onderwijsin/nuxt-directus-config": "workspace:*",
     "@onderwijsin/nuxt-directus-prerenderer": "workspace:*",
+    "h3": "catalog:",
+    "nitropack": "catalog:",
     "playground-layer": "workspace:*"
   },
   "devDependencies": {

@@ -24,9 +24,9 @@ export default defineNuxtConfig({
 });
 ```
 
-Requires Nuxt 4 and Node.js >=24. Node 24 with the repository's pinned Nuxt graph is the tested
-baseline. Runtime code is portable to Workers, but consumer clients must be portable too; do not
-claim a separate continuously tested Cloudflare deployment matrix.
+Requires Nuxt `^4.1.0` and Node.js >=24. Node 24 with the repository's pinned Nuxt graph is the
+tested baseline. Runtime code is portable to Workers, but consumer clients must be portable too; do
+not claim a separate continuously tested Cloudflare deployment matrix.
 
 Options:
 

@@ -14,9 +14,9 @@ mounts. It is disabled by default and is not a general-purpose public storage AP
 pnpm add @onderwijsin/nuxt-storage-admin @nuxt/ui vue
 ```
 
-The application supplies `@nuxt/ui`, `vue` as peer dependencies so module runtime code shares the
-application's instances. Nuxt module registration remains automatic. `@nuxt/ui` is optional when the
-development browser is disabled (`ui.enabled: false`).
+The application supplies Vue as a peer. Install the optional `@nuxt/ui` peer for the development
+browser. API-only applications can set `ui.enabled: false`. Nuxt registers UI when the enabled
+module exposes the development browser.
 
 ```ts
 export default defineNuxtConfig({
@@ -232,7 +232,7 @@ intended.
 
 ## Operations and troubleshooting
 
-The module requires Nuxt 4 and Node.js 24 or later. Node.js 22 may work but is untested and
+The module requires Nuxt `^4.1.0` and Node.js 24 or later. Node.js 22 may work but is untested and
 unsupported. It reserves `/api/_storage/**` while enabled and reserves `ui.path` (default
 `/_storage`) in development; do not use those paths for application routes.
 

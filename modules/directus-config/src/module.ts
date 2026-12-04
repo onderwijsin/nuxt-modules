@@ -30,7 +30,7 @@ const MODULE_NAME = resolveModuleName("directus-config");
 
 /** Registers the virtual shared Directus config source for related modules. */
 export default defineNuxtModule<ModuleOptions>({
-  meta: { name: MODULE_NAME, configKey: MODULE_KEY, version, compatibility: { nuxt: "^4.0.0" } },
+  meta: { name: MODULE_NAME, configKey: MODULE_KEY, version, compatibility: { nuxt: "^4.1.0" } },
   defaults: { enabled: true, configFile: "directus.config.ts" },
   async setup(rawOptions, nuxt) {
     const log = useLogger(resolveLoggerScope(MODULE_KEY));

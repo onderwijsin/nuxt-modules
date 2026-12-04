@@ -11,7 +11,7 @@ For the complete event, detection, phase, and job flow, read [Continuous integra
 
 ## Requirements
 
-- Node.js 24 for local development and CI.
+- Node.js 24.15 or newer on the Node 24 line for local development and CI.
 - Node.js 24 or newer for published modules. Node.js 22 may work but is untested and unsupported.
 - pnpm `11.13.1`, activated once with `corepack enable`.
 - Gitleaks `^8` for local secret detection and commit hooks.
@@ -47,10 +47,9 @@ altering the primary checkout.
 Every dependency addition or version change must reference a workspace catalog entry, and every
 catalog version must be an exact pin rather than a range. Peer dependencies describe supported
 consumer versions with semver ranges; keep their development installations on exact catalog pins.
-Use peers for application-owned runtimes whose identity must be shared (such as Vue and Pinia), and
-for framework integrations that must use the application's installed version. Ordinary
-self-contained runtime utilities remain dependencies. In user-facing documentation, use `pnpm ...`
-unless Corepack itself is relevant; agents invoke the pinned version as `corepack pnpm ...`.
+See [dependency management](module-cookbook/dependency-management.md) for manifest fields,
+application ownership, and published version ranges. In user-facing documentation, use `pnpm ...`
+unless Corepack itself is relevant. Agents invoke the pinned version as `corepack pnpm ...`.
 
 ### Shared Vue runtime in workspace builds
 
@@ -183,10 +182,7 @@ assertions local. Pull request CI runs this same consumer validation after packa
 produced, and the publish workflow runs it against the exact artifacts immediately before the
 unchanged Changesets publish step.
 
-The Nuxt 4.5.2 consumer pins Vite to 8.3.8 in its generated pnpm configuration. Vite 8.4 rejects
-inconsistent `unctx` imports during SSR with that Nuxt version. Revisit the pin when upgrading the
-consumer to a Nuxt release with the
-[SSR external resolution fix](https://github.com/nuxt/nuxt/pull/36796).
+The normal consumer uses the workspace's pinned Nuxt version.
 
 When the artifacts include Module Utils, the consumer installs its Zod peer explicitly and checks
 that its build helpers accept application-created schemas and the real Nuxt Kit logger. The check
@@ -204,10 +200,10 @@ pnpm validate:external-consumer --packages-dir=/tmp/module-utils-artifacts
 pnpm validate:external-consumer --packages-dir=/tmp/module-utils-artifacts --module-utils-compatibility
 ```
 
-To check the Markdown renderer against Comark 0.6.2 and a consumer Vue patch different from the
-workspace pin, run the packed consumer with `--markdown-runtime-regression`. This profile checks
-that the renderer resolves the application's Vue, Comark, and Nuxt UI installations and that SSR
-includes the configured Prose paragraph classes.
+To check the Markdown renderer against a consumer Vue patch different from the workspace pin, run
+the packed consumer with `--markdown-runtime-regression`. This profile checks that the renderer and
+Comark Vue resolve the application's shared runtimes and that SSR includes the configured Prose
+paragraph classes.
 
 Use `--markdown-documents-prefix` with an artifact set containing Markdown Documents to repeat its
 packed-consumer checks with an explicit `/raw` prefix. The normal profile checks no-prefix delivery.

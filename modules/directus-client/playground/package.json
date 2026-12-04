@@ -13,8 +13,11 @@
     "varlock:load": "varlock load --agent"
   },
   "dependencies": {
+    "@directus/sdk": "catalog:",
     "@onderwijsin/nuxt-directus-client": "workspace:*",
     "@onderwijsin/nuxt-directus-config": "workspace:*",
+    "@onderwijsin/nuxt-module-utils": "workspace:*",
+    "h3": "catalog:",
     "nuxt": "catalog:",
     "playground-layer": "workspace:*"
   },

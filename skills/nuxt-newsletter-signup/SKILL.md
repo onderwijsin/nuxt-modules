@@ -13,6 +13,8 @@ API keys to the browser.
 
 ## Installation
 
+Requires Nuxt `^4.6.2` and Node.js 24 or newer.
+
 ```sh
 pnpm add @onderwijsin/nuxt-newsletter-signup @nuxt/ui
 ```

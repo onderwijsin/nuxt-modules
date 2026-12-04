@@ -8,8 +8,12 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
+    "@comark/plugin-shiki": "catalog:",
+    "@comark/vue": "catalog:",
     "@nuxt/image": "catalog:",
+    "@nuxt/ui": "catalog:",
     "@onderwijsin/nuxt-markdown-renderer": "workspace:*",
+    "@shikijs/themes": "catalog:",
     "@tailwindcss/typography": "catalog:",
     "nuxt": "catalog:",
     "playground-layer": "workspace:*",
