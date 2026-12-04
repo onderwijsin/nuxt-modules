@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.3.0
+
+### Minor Changes
+
+- 7289c63: **Breaking compatibility change:** these releases require Nuxt 4.1 or later within Nuxt 4.
+  Use the highest minimum among the modules you are upgrading. Keep your existing Nuxt version
+  if it meets that minimum.
+
+  | Minimum | Modules                                                                                                        | Command if your app is below the minimum |
+  | ------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+  | 4.6.3   | Markdown Renderer, covered in its Comark migration note                                                        | `pnpm add 'nuxt@^4.6.3'`                 |
+  | 4.6.2   | Directus Client, Directus Sitemaps, Newsletter Signup, Sentry Config, Theme Customizer, Turnstile, Webmanifest | `pnpm add 'nuxt@^4.6.2'`                 |
+  | 4.1.0   | All other upgraded modules                                                                                     | `pnpm add 'nuxt@^4.1.0'`                 |
+
+  Use Node.js 24 or newer and check the requirements of your selected Nuxt version. Nuxt 4.6.2
+  and 4.6.3 require Node.js 24.15 or newer on the Node 24 line.
+
+  This Nuxt upgrade requires only a compatible Nuxt installation. Other notes for your module
+  cover any changed peers and feature-specific steps. Run `pnpm exec nuxt prepare`,
+  `pnpm exec nuxt typecheck`, and `pnpm exec nuxt build`, then exercise the module features
+  your app uses.
+
+### Patch Changes
+
+- 7289c63: Loops Renderer and UI Form Extensions now declare the application's Vue installation as a
+  `^3.5.0` peer. Keep Vue if the app already declares a compatible version. If you previously
+  relied on Nuxt to supply Vue transitively, install it in the application:
+
+  ```sh
+  pnpm add 'vue@^3.5.0'
+  ```
+
+  Both modules still require the application's `@nuxt/ui@^4.0.0` peer. Keep the existing Nuxt
+  module registrations. Run `pnpm exec nuxt prepare`, `pnpm exec nuxt typecheck`, and
+  `pnpm exec nuxt build`, then render a Loops email or exercise a draft form.
+
 ## 0.2.12
 
 ### Patch Changes
