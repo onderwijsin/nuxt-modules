@@ -13,9 +13,11 @@
     "varlock:load": "varlock load --agent"
   },
   "dependencies": {
+    "@nuxt/ui": "catalog:",
     "@onderwijsin/nuxt-newsletter-signup": "workspace:*",
     "nuxt": "catalog:",
-    "playground-layer": "workspace:*"
+    "playground-layer": "workspace:*",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@varlock/proton-pass-plugin": "catalog:",

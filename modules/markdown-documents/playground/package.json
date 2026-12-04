@@ -14,6 +14,7 @@
   "dependencies": {
     "@comark/plugin-shiki": "catalog:",
     "@comark/vue": "catalog:",
+    "@nuxt/ui": "catalog:",
     "@nuxtjs/sitemap": "catalog:",
     "@onderwijsin/nuxt-markdown-documents": "workspace:*",
     "@onderwijsin/nuxt-markdown-renderer": "workspace:*",

@@ -42,8 +42,6 @@
     "@directus/sdk": "catalog:",
     "@nuxt/kit": "catalog:",
     "@nuxt/schema": "catalog:",
-    "@nuxtjs/sitemap": "catalog:",
-    "@onderwijsin/nuxt-directus-client": "workspace:^",
     "@onderwijsin/nuxt-directus-config": "workspace:^",
     "@onderwijsin/nuxt-module-utils": "workspace:^",
     "defu": "catalog:",
@@ -54,9 +52,15 @@
   "devDependencies": {
     "@nuxt/module-builder": "catalog:",
     "@nuxt/test-utils": "catalog:",
+    "@nuxtjs/sitemap": "catalog:",
+    "@onderwijsin/nuxt-directus-client": "workspace:*",
     "nuxt": "catalog:",
     "typescript": "catalog:",
     "unbuild": "catalog:"
+  },
+  "peerDependencies": {
+    "@nuxtjs/sitemap": "^8.0.0",
+    "@onderwijsin/nuxt-directus-client": ">=0.4.0 <1.0.0"
   },
   "engines": {
     "node": ">=24"

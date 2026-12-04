@@ -349,6 +349,6 @@ available from `@onderwijsin/nuxt-newsletter-signup/runtime/server`.
 
 ## Compatibility
 
-Developed and tested against Node.js 24 and Nuxt 4.5.x. The package declares Node.js >=24 and may
-work with other Nuxt versions permitted by its package metadata, but versions outside the current CI
-matrix are not continuously tested. Nuxt 3 is not guaranteed.
+Requires Nuxt `^4.6.2` and Node.js 24 or newer.
+
+Continuous validation uses Node.js 24 and the workspace's pinned Nuxt version.

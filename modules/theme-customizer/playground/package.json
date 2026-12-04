@@ -12,9 +12,11 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
+    "@nuxt/ui": "catalog:",
     "@onderwijsin/nuxt-theme-customizer": "workspace:*",
     "@vueuse/nuxt": "catalog:",
     "nuxt": "catalog:",
-    "playground-layer": "workspace:*"
+    "playground-layer": "workspace:*",
+    "tailwindcss": "catalog:"
   }
 }

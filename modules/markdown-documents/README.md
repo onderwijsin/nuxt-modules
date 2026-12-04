@@ -21,8 +21,8 @@ export default defineNuxtConfig({
 });
 ```
 
-Requires Nuxt 4 and Node.js 24 or newer. Node 24 with the repository's pinned Nuxt dependency graph
-is the tested baseline; older Node versions are unsupported. Server runtime code avoids
+Requires Nuxt `^4.1.0` and Node.js 24 or newer. Node 24 with the repository's pinned Nuxt dependency
+graph is the tested baseline; older Node versions are unsupported. Server runtime code avoids
 Node-specific APIs so it can be bundled for Cloudflare Workers. This is a portability contract, not
 a separate continuously tested Workers deployment matrix. Your source clients must also support
 their target runtime.

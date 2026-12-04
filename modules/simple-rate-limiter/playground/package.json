@@ -14,7 +14,9 @@
   "dependencies": {
     "@onderwijsin/nuxt-module-utils": "workspace:*",
     "@onderwijsin/nuxt-simple-rate-limiter": "workspace:*",
+    "h3": "catalog:",
     "nuxt": "catalog:",
-    "playground-layer": "workspace:*"
+    "playground-layer": "workspace:*",
+    "vue": "catalog:"
   }
 }

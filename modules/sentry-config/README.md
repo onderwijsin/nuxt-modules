@@ -289,9 +289,10 @@ module removes the Nitro upload and staging plugins by default. Set
 
 ## Compatibility
 
-Developed against Nuxt 4.5.x and Nitro 2.13.x. The required Sentry peer range is
-`^10.69.0 || ^11.14.0`. Keep any other Sentry SDK packages on the same version. The module requires
-Node.js 24 or newer for builds and Node deployments.
+Requires Nuxt `^4.6.2`. Continuous validation uses Node.js 24 and the workspace's pinned Nuxt
+version. The required Sentry peer range is `^10.69.0 || ^11.14.0`. Keep any other Sentry SDK
+packages on the same version. The module requires Node.js 24 or newer for builds and Node
+deployments.
 
 When upgrading to SDK 11, migrate consumer-owned `sendDefaultPii` settings to `dataCollection`,
 remove `enableLogs`, and use the SDK 11 client defaults shown above. See

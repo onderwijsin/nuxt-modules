@@ -40,13 +40,13 @@ describe("loops renderer module", () => {
     expect(moduleDefinition.meta).toMatchObject({
       name: "@onderwijsin/nuxt-loops-renderer",
       configKey: "loopsRenderer",
-      compatibility: { nuxt: "^4.0.0" }
+      compatibility: { nuxt: "^4.1.0" }
     });
   });
 
   it("declares Nuxt UI as a module dependency", () => {
     expect(moduleDefinition.moduleDependencies({ options: {} })).toEqual({
-      "@nuxt/ui": { version: ">=4.0.0" }
+      "@nuxt/ui": { version: "^4.0.0" }
     });
     expect(
       moduleDefinition.moduleDependencies({ options: { loopsRenderer: { enabled: false } } })

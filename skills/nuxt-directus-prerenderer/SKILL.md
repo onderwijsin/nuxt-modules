@@ -5,6 +5,8 @@ description: Configure Directus-backed Nuxt prerender routes with collection fet
 
 # Nuxt Directus Prerenderer
 
+Requires Nuxt `^4.1.0` and Node.js 24 or newer.
+
 Use `@onderwijsin/nuxt-directus-prerenderer` to discover Nuxt prerender routes from Directus
 collections during builds. Do not assume a `slug`, `permalink`, or page schema.
 

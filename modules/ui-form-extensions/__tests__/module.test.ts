@@ -30,7 +30,7 @@ describe("ui form extensions module", () => {
 
   it("declares Nuxt UI as a module dependency", () => {
     expect(moduleDefinition.moduleDependencies({ options: {} })).toEqual({
-      "@nuxt/ui": { version: ">=4.0.0" }
+      "@nuxt/ui": { version: "^4.0.0" }
     });
     expect(
       moduleDefinition.moduleDependencies({ options: { uiFormExtensions: { enabled: false } } })

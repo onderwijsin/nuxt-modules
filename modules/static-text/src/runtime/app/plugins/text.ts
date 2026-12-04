@@ -1,5 +1,5 @@
 import content from "#build/static-text-content";
-import { defineNuxtPlugin } from "nuxt/app";
+import { defineNuxtPlugin } from "#app";
 
 import { createTextTranslator } from "../../translator";
 

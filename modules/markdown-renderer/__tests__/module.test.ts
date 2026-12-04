@@ -45,7 +45,7 @@ describe("markdown renderer module", () => {
     const dependencies = Reflect.get(markdownRendererModule, "moduleDependencies")({ options: {} });
     expect(dependencies).toEqual({
       "@comark/vue": { version: "^0.10.0" },
-      "@nuxt/ui": { version: ">=4.0.0" },
+      "@nuxt/ui": { version: "^4.0.0" },
       "nuxt-component-meta": {
         version: ">=0.18.0",
         defaults: {

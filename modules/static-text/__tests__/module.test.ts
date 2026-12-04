@@ -55,7 +55,7 @@ describe("text module", () => {
     expect(moduleDefinition.meta).toMatchObject({
       name: "@onderwijsin/nuxt-static-text",
       configKey: "staticText",
-      compatibility: { nuxt: "^4.0.0" }
+      compatibility: { nuxt: "^4.1.0" }
     });
   });
 

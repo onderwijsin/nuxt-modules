@@ -23,10 +23,10 @@ call to the original provider.
 pnpm add @onderwijsin/nuxt-redirects @pinia/nuxt pinia pinia-plugin-persistedstate vue
 ```
 
-The application supplies `@pinia/nuxt`, `pinia`, `pinia-plugin-persistedstate`, `vue` as peer
-dependencies so module runtime code shares the application's instances. Nuxt module registration
-remains automatic. Install the Pinia packages for the default client store; they can be omitted when
-both `store` and `routeMiddleware` are `false`.
+The application supplies Vue and the Pinia packages as peers. Install Pinia for the default client
+store. With `store: false`, the Pinia peers are optional and client route middleware fetches
+redirects from the application's lookup endpoint. Nuxt registers the store integrations when
+enabled.
 
 The module adds the application’s Pinia package to Nuxt’s transpilation list so its Vue feature
 flags are compiled for SSR.
@@ -226,7 +226,8 @@ export default defineNuxtConfig({
 
 ## Compatibility
 
-Developed against Nuxt 4.5.x and Node.js 24. The package requires Node.js 24 or newer.
+Requires Nuxt `^4.1.0`. Continuous validation uses Node.js 24 and the workspace's pinned Nuxt
+version. The package requires Node.js 24 or newer.
 
 Discovered server sources support Nitro virtual imports such as `#imports` in development and
 production, including when refreshing through a consumer task.

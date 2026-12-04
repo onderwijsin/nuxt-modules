@@ -38,7 +38,7 @@ export default defineNuxtModule<ModuleOptions>({
   meta: {
     name: MODULE_NAME,
     configKey: MODULE_KEY,
-    compatibility: { nuxt: "^4.0.0" }
+    compatibility: { nuxt: "^4.6.2" }
   },
   defaults: DEFAULTS,
   moduleDependencies: (nuxt): ModuleDependencies =>

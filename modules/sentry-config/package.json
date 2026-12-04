@@ -48,6 +48,7 @@
     "@onderwijsin/nuxt-module-utils": "workspace:^",
     "@onderwijsin/nuxt-simple-rate-limiter": "workspace:*",
     "defu": "catalog:",
+    "h3": "catalog:",
     "nitropack": "catalog:",
     "ufo": "catalog:",
     "zod": "catalog:"

@@ -18,6 +18,9 @@ a broader Nuxt compatibility range when the implementation reasonably supports i
 declaration is an implementation target rather than evidence that every version is continuously
 tested.
 
+See the [dependency audit](../dependency-audit.md) for each module's intended range and the APIs or
+dependency resolution behavior that set its floor.
+
 The clean external consumer validates the primary Node/Nitro path. Modules may include
 runtime-portable or Cloudflare-specific implementations, including `cloudflare_module` support, but
 the repository does not maintain a Node-versus-Cloudflare matrix or a separate Cloudflare consumer

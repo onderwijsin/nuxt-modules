@@ -7,6 +7,8 @@ description:
 
 # Nuxt Simple Rate Limiter
 
+Requires Nuxt `^4.1.0` and Node.js 24 or newer.
+
 Use `@onderwijsin/nuxt-simple-rate-limiter` in Nitro server handlers that need a small per-IP rate
 limit.
 

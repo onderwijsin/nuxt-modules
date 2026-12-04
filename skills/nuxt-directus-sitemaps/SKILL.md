@@ -14,23 +14,23 @@ or named sitemaps.
 ## Install and register
 
 ```sh
-pnpm add @onderwijsin/nuxt-directus-client @nuxtjs/sitemap @onderwijsin/nuxt-directus-sitemaps
+pnpm add @onderwijsin/nuxt-directus-sitemaps '@onderwijsin/nuxt-directus-client@>=0.4.0 <1.0.0' '@nuxtjs/sitemap@^8.0.0'
 ```
+
+Install Directus Client and Sitemap directly in the Nuxt application. Sitemaps registers both peers
+through Nuxt. Keep existing entries for either integration if the application configures it
+explicitly.
 
 ```ts
 // nuxt.config.ts
 export default defineNuxtConfig({
-  modules: [
-    "@onderwijsin/nuxt-directus-config",
-    "@onderwijsin/nuxt-directus-client",
-    "@onderwijsin/nuxt-directus-sitemaps",
-    "@nuxtjs/sitemap"
-  ]
+  modules: ["@onderwijsin/nuxt-directus-sitemaps"]
 });
 ```
 
-Register `@onderwijsin/nuxt-directus-config` before the consuming modules. It is the supported
-source for executable `mapper` and `fetcher` functions.
+For shared `directus.config.ts`, install `@onderwijsin/nuxt-directus-config` and register it before
+Sitemaps. It is the supported source for executable `mapper` and `fetcher` functions. Declarative
+`directusSitemaps` options need only the two required peers.
 
 ## Recommended configuration
 
@@ -158,5 +158,5 @@ runtime-config values. Configure it with `directusSitemaps` and `directus.config
 Do not place Directus credentials in sitemap configuration. The Directus client module owns
 credentials, and collection functions remain in the server-only shared Directus config source.
 
-Requires Nuxt 4, Node.js 24+, `@onderwijsin/nuxt-directus-client` 0.4+, and `@nuxtjs/sitemap` 8+.
-Nitro server runtime support includes Node and edge-style deployments.
+Requires Nuxt `^4.6.2`, Node.js 24+, `@onderwijsin/nuxt-directus-client` `>=0.4.0 <1.0.0`, and
+`@nuxtjs/sitemap` `^8.0.0`. Nitro server runtime support includes Node and edge-style deployments.

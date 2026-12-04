@@ -144,10 +144,9 @@ verification response is needed. Prefer `assertTurnstileToken` for protected app
 
 ## Compatibility
 
-- Nuxt 4
+- Nuxt `^4.6.2`
 - Node.js 24+; Node.js 22 may work but is untested and unsupported.
 - Node and Cloudflare Workers-compatible server runtime
 - No Sentry dependency or telemetry is included
 
-Developed and tested against Node.js 24 and Nuxt 4.5.x. Versions outside the current CI matrix are
-not continuously tested. Nuxt 3 is not guaranteed.
+Continuous validation uses Node.js 24 and the workspace's pinned Nuxt version.

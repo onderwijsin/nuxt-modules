@@ -13,6 +13,8 @@ CSS setup.
 
 ## Install and configure
 
+Requires Nuxt `^4.6.2` and Node.js 24 or newer.
+
 ```sh
 pnpm add @onderwijsin/nuxt-turnstile @nuxt/ui vue
 ```

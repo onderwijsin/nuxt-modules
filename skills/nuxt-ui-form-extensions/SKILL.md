@@ -16,11 +16,11 @@ currently provides one composable, `useDraftForm`, designed for Nuxt 4 + Nuxt UI
 ## Install and register
 
 ```sh
-pnpm add @onderwijsin/nuxt-ui-form-extensions @nuxt/ui
+pnpm add @onderwijsin/nuxt-ui-form-extensions @nuxt/ui vue
 ```
 
-The application supplies `@nuxt/ui` as a peer dependency so module runtime code shares the
-application's instances. Nuxt module registration remains automatic.
+The application supplies `@nuxt/ui` and Vue `^3.5.0` as peer dependencies so module runtime code
+shares the application's instances. Nuxt module registration remains automatic.
 
 ```ts
 // nuxt.config.ts
@@ -30,7 +30,8 @@ export default defineNuxtConfig({
 ```
 
 The composable is auto-imported. The module registers `@nuxt/ui` as a Nuxt module dependency, but
-the application still needs the normal Nuxt UI/Tailwind setup. It targets Nuxt 4 and Node.js 24+.
+the application still needs the normal Nuxt UI/Tailwind setup. It targets Nuxt `^4.1.0` and Node.js
+24+.
 
 ## The draft-form model
 

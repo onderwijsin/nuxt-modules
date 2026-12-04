@@ -13,7 +13,10 @@
   },
   "dependencies": {
     "@onderwijsin/nuxt-storage-admin": "workspace:*",
+    "h3": "catalog:",
+    "nitropack": "catalog:",
     "nuxt": "catalog:",
-    "playground-layer": "workspace:*"
+    "playground-layer": "workspace:*",
+    "vue": "catalog:"
   }
 }

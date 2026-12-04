@@ -58,7 +58,7 @@ export default defineNuxtModule<ModuleOptions>({
   moduleDependencies: (nuxt): ModuleDependencies =>
     moduleDependenciesWhenEnabled(nuxt.options.markdownRenderer, {
       "@comark/vue": { version: "^0.10.0" },
-      "@nuxt/ui": { version: ">=4.0.0" },
+      "@nuxt/ui": { version: "^4.0.0" },
       "nuxt-component-meta": {
         version: ">=0.18.0",
         defaults: {

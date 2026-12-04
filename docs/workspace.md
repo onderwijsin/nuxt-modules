@@ -47,10 +47,9 @@ altering the primary checkout.
 Every dependency addition or version change must reference a workspace catalog entry, and every
 catalog version must be an exact pin rather than a range. Peer dependencies describe supported
 consumer versions with semver ranges; keep their development installations on exact catalog pins.
-Use peers for application-owned runtimes whose identity must be shared (such as Vue and Pinia), and
-for framework integrations that must use the application's installed version. Ordinary
-self-contained runtime utilities remain dependencies. In user-facing documentation, use `pnpm ...`
-unless Corepack itself is relevant; agents invoke the pinned version as `corepack pnpm ...`.
+See [dependency management](module-cookbook/dependency-management.md) for manifest fields,
+application ownership, and published version ranges. In user-facing documentation, use `pnpm ...`
+unless Corepack itself is relevant. Agents invoke the pinned version as `corepack pnpm ...`.
 
 ### Shared Vue runtime in workspace builds
 

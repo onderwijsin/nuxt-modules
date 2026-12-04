@@ -30,7 +30,7 @@ const runtime = {
   setActiveColor: vi.fn()
 };
 
-vi.mock("nuxt/app", () => ({
+vi.mock("#app", () => ({
   useAppConfig: () => appConfig,
   useRuntimeConfig: () => runtimeConfig
 }));

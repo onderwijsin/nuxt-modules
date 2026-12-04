@@ -10,6 +10,8 @@ switching between Nitro's Node and Cloudflare module runtimes.
 
 ## Installation and Nuxt configuration
 
+Requires Nuxt `^4.6.2` and Node.js 24 or newer.
+
 ```sh
 pnpm add @onderwijsin/nuxt-sentry-config '@sentry/nuxt@^11.14.0' @nuxt/ui vue
 ```

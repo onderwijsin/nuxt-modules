@@ -82,7 +82,7 @@ const sentryConfigModule = defineNuxtModule<ModuleOptions>({
     name: MODULE_NAME,
     configKey: MODULE_KEY,
     version,
-    compatibility: { nuxt: "^4.0.0" }
+    compatibility: { nuxt: "^4.6.2" }
   },
   moduleDependencies: (nuxt): ModuleDependencies => {
     const configured = nuxt.options.sentryConfig;
@@ -112,6 +112,7 @@ const sentryConfigModule = defineNuxtModule<ModuleOptions>({
       ...(bundledNode
         ? {
             "@sentry/nuxt/module": {
+              version: "^10.69.0 || ^11.14.0",
               defaults: { configDir: resolver.resolve("./runtime/server/node") }
             }
           }

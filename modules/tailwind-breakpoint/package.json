@@ -40,11 +40,11 @@
   },
   "dependencies": {
     "@nuxt/kit": "catalog:",
+    "@nuxt/schema": "catalog:",
     "@onderwijsin/nuxt-module-utils": "workspace:^"
   },
   "devDependencies": {
     "@nuxt/module-builder": "catalog:",
-    "@nuxt/schema": "catalog:",
     "@nuxt/ui": "catalog:",
     "@vueuse/core": "catalog:",
     "nuxt": "catalog:",

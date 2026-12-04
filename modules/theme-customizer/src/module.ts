@@ -52,7 +52,7 @@ export default defineNuxtModule<ThemeCustomizerOptions>({
     configKey: MODULE_KEY,
     version,
     compatibility: {
-      nuxt: "^4.0.0"
+      nuxt: "^4.6.2"
     }
   },
   moduleDependencies: (nuxt): ModuleDependencies =>

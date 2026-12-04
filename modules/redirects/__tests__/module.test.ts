@@ -110,7 +110,10 @@ describe("redirects module setup", () => {
     });
     expect(addServerScanDir).toHaveBeenCalledTimes(1);
     expect(addServerHandler).toHaveBeenCalledWith(expect.objectContaining({ middleware: true }));
-    expect(addPlugin).toHaveBeenCalledTimes(1);
+    expect(addPlugin).toHaveBeenCalledExactlyOnceWith(
+      "./runtime/app/plugins/redirects-store.client",
+      { append: true }
+    );
     expect(nuxt.options.build.transpile).toContain("pinia");
     expect(addServerPlugin).toHaveBeenCalledWith("/project/.nuxt/redirects-source-registry.mjs");
     expect(addServerTemplate).toHaveBeenCalledWith(
@@ -144,7 +147,10 @@ describe("redirects module setup", () => {
 
     setupModule(module, { store: false, routeMiddleware: true, serverMiddleware: false }, nuxt);
 
-    expect(addPlugin).toHaveBeenCalledTimes(1);
+    expect(addPlugin).toHaveBeenCalledExactlyOnceWith("./runtime/app/plugins/redirects.client", {
+      append: true
+    });
+    expect(nuxt.options.build.transpile).not.toContain("pinia");
     expect(addServerHandler).not.toHaveBeenCalled();
   });
 
@@ -163,6 +169,9 @@ describe("redirects module setup", () => {
     const module = (await import("../src/module")).default;
     const nuxt = createNuxt();
 
+    expect(
+      Reflect.get(module, "moduleDependencies")({ options: { redirects: { enabled: false } } })
+    ).toEqual({});
     setupModule(module, { enabled: false }, nuxt);
 
     expect(addServerScanDir).not.toHaveBeenCalled();

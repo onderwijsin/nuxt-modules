@@ -7,6 +7,8 @@ description:
 
 # Nuxt Webmanifest
 
+Requires Nuxt `^4.6.2` and Node.js 24 or newer.
+
 Use `@onderwijsin/nuxt-webmanifest` to generate and publish `/app.webmanifest` automatically.
 
 ```sh

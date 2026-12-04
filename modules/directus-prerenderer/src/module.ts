@@ -27,7 +27,7 @@ type PrerenderCollectionConfig = Omit<DirectusCollectionConfig, "sitemap"> & {
 
 /** Registers Directus collection routes for Nuxt build-time prerendering. */
 export default defineNuxtModule<ModuleOptions>({
-  meta: { name: MODULE_NAME, configKey: MODULE_KEY, version, compatibility: { nuxt: "^4.0.0" } },
+  meta: { name: MODULE_NAME, configKey: MODULE_KEY, version, compatibility: { nuxt: "^4.1.0" } },
   defaults: {
     enabled: true,
     instance: {},

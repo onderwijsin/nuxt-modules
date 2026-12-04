@@ -35,9 +35,9 @@ modules are opinionated building blocks for use in internal _Onderwijs in_ proje
 
 - Node.js 24 for local development and CI.
 - Node.js 24 or newer for published modules. Node.js 22 may work but is untested and unsupported.
-- The workspace is developed and tested against Nuxt 4.5.x. Other Nuxt 4 versions permitted by
-  individual package metadata may work, but versions outside the CI matrix are not continuously
-  tested; Nuxt 3 is not guaranteed.
+- CI validates the Nuxt version pinned in the [workspace catalog](pnpm-workspace.yaml). Each module
+  declares its
+  [supported Nuxt range](docs/module-cookbook/dependency-management.md#declare-nuxt-compatibility-and-registration).
 - pnpm 11.13.1 through Corepack.
 - gitleaks v8.x
 - An authenticated Proton Pass CLI session (`pass-cli`) for playground development. See the

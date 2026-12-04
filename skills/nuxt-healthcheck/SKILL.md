@@ -5,6 +5,8 @@ description:
   adding server-side custom healthcheck components to a Nuxt 4 application.
 ---
 
+Requires Nuxt `^4.1.0` and Node.js 24 or newer.
+
 Use `@onderwijsin/nuxt-healthcheck` for `/api/system/ping` and `/api/system/health`.
 
 ```sh

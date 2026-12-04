@@ -93,8 +93,8 @@ The overall status is the worst component status. `warn` returns HTTP `200`; `er
 
 ## Compatibility
 
-Developed and tested against Node.js 24 and Nuxt 4.5.x. The package declares Node.js >=24 and may
-work with other Nuxt versions permitted by its package metadata, but versions outside the current CI
-matrix are not continuously tested. Nuxt 3 is not guaranteed.
+Requires Nuxt `^4.1.0` and Node.js 24 or newer.
+
+Continuous validation uses Node.js 24 and the workspace's pinned Nuxt version.
 
 Custom server health components support Nitro virtual imports in development and production.

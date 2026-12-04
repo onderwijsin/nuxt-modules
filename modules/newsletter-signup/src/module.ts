@@ -33,12 +33,12 @@ export default defineNuxtModule<ModuleOptions>({
     name: MODULE_NAME,
     configKey: MODULE_KEY,
     version,
-    compatibility: { nuxt: "^4.0.0" }
+    compatibility: { nuxt: "^4.6.2" }
   },
   defaults: DEFAULTS,
   moduleDependencies: (nuxt): ModuleDependencies =>
     moduleDependenciesWhenEnabled(nuxt.options.newsletterSignup, {
-      "@nuxt/ui": { version: ">=4.0.0" },
+      "@nuxt/ui": { version: "^4.0.0" },
       "@onderwijsin/nuxt-simple-rate-limiter": { version: "*" }
     }),
   setup(rawOptions, nuxt) {
