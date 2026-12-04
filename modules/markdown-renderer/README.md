@@ -16,24 +16,26 @@ components, and component metadata for the Directus Markdown editor.
 
 ## Requirements
 
-- Nuxt `^4.0.0`
-- Node.js 24 or newer
-- Vue `^3.5.0`, Nuxt UI `^4.0.0`, and `@comark/nuxt`, `@comark/vue`, and `comark` `>=0.6.2` are peer
-  dependencies.
+- Nuxt `^4.6.3`
+- Node.js 24.15 or newer on the Node 24 line, or Node.js 26 or newer
+- Vue `^3.5.44`, Nuxt UI `^4.0.0`, and `@comark/vue` and `comark` `^0.10.0` are peer dependencies.
 
 The renderer can be used alongside `@onderwijsin/nuxt-webmanifest` and Schema.org components without
 installing `@unhead/schema-org` separately. Renderer component metadata remains available.
 
-Use the application's Vue runtime and keep all three Comark packages on the same version. Separate
+Use the application's Vue runtime and keep `@comark/vue` and `comark` on the same version. Separate
 Vue copies can cause missing Prose styles and SSR hydration mismatches.
+
+Comark resolves custom `Prose*` components registered globally in Nuxt. Its default sanitizer
+removes `data:` URLs from video sources.
 
 ## Installation
 
 ```sh
-pnpm add @onderwijsin/nuxt-markdown-renderer @nuxt/ui @comark/nuxt @comark/vue comark
+pnpm add @onderwijsin/nuxt-markdown-renderer @nuxt/ui @comark/vue@0.10.0 comark@0.10.0
 ```
 
-Register the module:
+Register the renderer. It loads the Nuxt module included in `@comark/vue` automatically.
 
 ```ts
 export default defineNuxtConfig({

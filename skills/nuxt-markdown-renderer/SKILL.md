@@ -36,14 +36,18 @@ All references are bundled with this skill and remain usable when installed outs
 
 ## Install and register
 
-Requires Nuxt 4 and Node.js 24 or newer. Vue `^3.5.0`, Nuxt UI `^4.0.0`, and `@comark/nuxt`,
-`@comark/vue`, and `comark` `>=0.6.2` are peer dependencies.
+Requires Nuxt `^4.6.3` and Node.js 24.15 or newer on the Node 24 line, or Node.js 26 or newer. Vue
+`^3.5.44`, Nuxt UI `^4.0.0`, and `@comark/vue` and `comark` `^0.10.0` are peer dependencies. The
+renderer loads the Nuxt module included in `@comark/vue` automatically.
 
-Use the application's Vue runtime and keep all three Comark packages on the same version. Separate
+Use the application's Vue runtime and keep `@comark/vue` and `comark` on the same version. Separate
 Vue copies can cause missing Prose styles and SSR hydration mismatches.
 
+Comark resolves custom `Prose*` components registered globally in Nuxt. Its default sanitizer
+removes `data:` URLs from video sources.
+
 ```sh
-pnpm add @onderwijsin/nuxt-markdown-renderer @nuxt/ui @comark/nuxt @comark/vue comark
+pnpm add @onderwijsin/nuxt-markdown-renderer @nuxt/ui @comark/vue@0.10.0 comark@0.10.0
 ```
 
 ```ts

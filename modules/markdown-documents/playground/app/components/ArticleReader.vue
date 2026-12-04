@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import type { findPublicArticle } from "../../server/utils/example-articles";
 
-import shiki from "@comark/nuxt/plugins/shiki";
+import shiki from "@comark/plugin-shiki";
 import githubLight from "@shikijs/themes/github-light";
 import githubDark from "@shikijs/themes/github-dark";
 

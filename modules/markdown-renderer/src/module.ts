@@ -46,7 +46,7 @@ export default defineNuxtModule<ModuleOptions>({
     name: MODULE_NAME,
     configKey: MODULE_KEY,
     version,
-    compatibility: { nuxt: "^4.0.0" }
+    compatibility: { nuxt: "^4.6.3" }
   },
   defaults: {
     enabled: true,
@@ -57,7 +57,7 @@ export default defineNuxtModule<ModuleOptions>({
   },
   moduleDependencies: (nuxt): ModuleDependencies =>
     moduleDependenciesWhenEnabled(nuxt.options.markdownRenderer, {
-      "@comark/nuxt": { version: ">=0.6.2" },
+      "@comark/vue": { version: "^0.10.0" },
       "@nuxt/ui": { version: ">=4.0.0" },
       "nuxt-component-meta": {
         version: ">=0.18.0",

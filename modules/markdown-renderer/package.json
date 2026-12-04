@@ -57,7 +57,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@comark/nuxt": "catalog:",
+    "@comark/plugin-shiki": "catalog:",
     "@comark/vue": "catalog:",
     "@nuxt/module-builder": "catalog:",
     "@nuxt/test-utils": "catalog:",
@@ -69,11 +69,10 @@
     "vue": "catalog:"
   },
   "peerDependencies": {
-    "@comark/nuxt": ">=0.6.2",
-    "@comark/vue": ">=0.6.2",
+    "@comark/vue": "^0.10.0",
     "@nuxt/ui": "^4.0.0",
-    "comark": ">=0.6.2",
-    "vue": "^3.5.0"
+    "comark": "^0.10.0",
+    "vue": "^3.5.44"
   },
   "engines": {
     "node": ">=24"
