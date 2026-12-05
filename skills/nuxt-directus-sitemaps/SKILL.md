@@ -14,7 +14,7 @@ or named sitemaps.
 ## Install and register
 
 ```sh
-pnpm add @onderwijsin/nuxt-directus-sitemaps '@onderwijsin/nuxt-directus-client@>=0.4.0 <1.0.0' '@nuxtjs/sitemap@^8.0.0'
+pnpm add @onderwijsin/nuxt-directus-sitemaps '@onderwijsin/nuxt-directus-client@>=0.4.0 <1.0.0' '@nuxtjs/sitemap@^9.2.0'
 ```
 
 Install Directus Client and Sitemap directly in the Nuxt application. Sitemaps registers both peers
@@ -159,4 +159,6 @@ Do not place Directus credentials in sitemap configuration. The Directus client 
 credentials, and collection functions remain in the server-only shared Directus config source.
 
 Requires Nuxt `^4.6.2`, Node.js 24+, `@onderwijsin/nuxt-directus-client` `>=0.4.0 <1.0.0`, and
-`@nuxtjs/sitemap` `^8.0.0`. Nitro server runtime support includes Node and edge-style deployments.
+`@nuxtjs/sitemap` `^8.0.0 || ^9.2.0`. On Node.js 24, Sitemap 9 requires Node.js 24.15.0 or later.
+With Sitemap 9, use Robots 7 if the app uses Nuxt Robots and Zod `^4.6.5` if the app supplies Zod as
+a Sitemap peer. Nitro server runtime support includes Node and edge-style deployments.

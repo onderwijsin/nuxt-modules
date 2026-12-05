@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useNuxtApp } from "#app";
 import { computed } from "vue";
 
 import mapItem from "#markdown-renderer/related-item-mapper";
@@ -15,8 +16,13 @@ const props = defineProps<{
   items: RelatedItem[];
 }>();
 
+const nuxtApp = useNuxtApp();
 const relatedItems = useMarkdownCallbackData(
-  () => mapRelatedItems(props.items, { mapItem, linkResolver }),
+  () =>
+    mapRelatedItems(props.items, {
+      mapItem: (item) => nuxtApp.runWithContext(() => mapItem(item)),
+      linkResolver
+    }),
   () => props.items
 );
 const mappedItems = computed(

@@ -210,7 +210,7 @@ describe("directus-sitemaps module", () => {
       moduleDependencies({ options: { directusSitemaps: { enabled: true }, modules: [] } })
     ).toEqual({
       "@onderwijsin/nuxt-directus-client": { version: ">=0.4.0 <1.0.0" },
-      "@nuxtjs/sitemap": { version: "^8.0.0" }
+      "@nuxtjs/sitemap": { version: "^8.0.0 || ^9.2.0" }
     });
     expect(
       moduleDependencies({
@@ -221,7 +221,7 @@ describe("directus-sitemaps module", () => {
       })
     ).toEqual({
       "@onderwijsin/nuxt-directus-client": { version: ">=0.4.0 <1.0.0" },
-      "@nuxtjs/sitemap": { version: "^8.0.0" },
+      "@nuxtjs/sitemap": { version: "^8.0.0 || ^9.2.0" },
       "@onderwijsin/nuxt-directus-config": { version: ">=0.3.0" }
     });
     expect(

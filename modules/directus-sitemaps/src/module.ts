@@ -51,7 +51,7 @@ export default defineNuxtModule<ModuleOptions>({
   moduleDependencies: (nuxt): ModuleDependencies => {
     const dependencies = moduleDependenciesWhenEnabled(nuxt.options.directusSitemaps, {
       "@onderwijsin/nuxt-directus-client": { version: ">=0.4.0 <1.0.0" },
-      "@nuxtjs/sitemap": { version: "^8.0.0" }
+      "@nuxtjs/sitemap": { version: "^8.0.0 || ^9.2.0" }
     });
 
     if (
