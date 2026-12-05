@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+
+### Patch Changes
+
+- 7896dfc: Restore Nuxt app context when running related-item mappers in server-rendered islands. Mappers that use `useImage()` can now render thumbnails in the initial HTML.
+
 ## 0.7.0
 
 ### Minor Changes
