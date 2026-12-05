@@ -9,13 +9,13 @@ Directus schema, slug field, or SEO structure.
 | Package                             | What the application supplies                                                        |
 | ----------------------------------- | ------------------------------------------------------------------------------------ |
 | `@onderwijsin/nuxt-directus-client` | Required peer `>=0.4.0 <1.0.0` for the server-side Directus client.                  |
-| `@nuxtjs/sitemap`                   | Required peer `^8.0.0` for sitemap XML.                                              |
+| `@nuxtjs/sitemap`                   | Sitemap 8.x or 9.x from 9.2.0, required for XML.                                     |
 | `@onderwijsin/nuxt-directus-config` | Optional module for shared `directus.config.ts` with executable mappers or fetchers. |
 
 ## Installation
 
 ```sh
-pnpm add @onderwijsin/nuxt-directus-sitemaps '@onderwijsin/nuxt-directus-client@>=0.4.0 <1.0.0' '@nuxtjs/sitemap@^8.0.0'
+pnpm add @onderwijsin/nuxt-directus-sitemaps '@onderwijsin/nuxt-directus-client@>=0.4.0 <1.0.0' '@nuxtjs/sitemap@^9.2.0'
 ```
 
 Install both required peers directly in the Nuxt application. Sitemaps registers them through Nuxt.
@@ -222,5 +222,6 @@ it through `directusSitemaps`, `directus.config.ts`, and the sitemap source endp
 above.
 
 Requires Nuxt `^4.6.2`, Node.js 24+, `@onderwijsin/nuxt-directus-client` `>=0.4.0 <1.0.0`, and
-`@nuxtjs/sitemap` `^8.0.0`. It uses Nitro-compatible server APIs and supports Node and edge-style
-Nitro deployments.
+`@nuxtjs/sitemap` `^8.0.0 || ^9.2.0`. On Node.js 24, Sitemap 9 requires Node.js 24.15.0 or later.
+With Sitemap 9, use Robots 7 if the app uses Nuxt Robots and Zod `^4.6.5` if the app supplies Zod as
+a Sitemap peer. The module supports Node and edge-style Nitro deployments.
