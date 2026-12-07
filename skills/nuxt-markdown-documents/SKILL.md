@@ -219,17 +219,19 @@ Check server error reporting when document sections are unexpectedly absent.
 
 ### Deduplicate AI Ready sitemap entries
 
-With AI Ready 3.6.1 or a later 3.6 patch, opt in to remove automatic sitemap entries that overlap
-curated Markdown entries. Configure `markdownDocuments.dedupeAiReadyLlmsSitemapEntries` with an
-optional `title` (default `Other pages`) and `description`. For Dutch sites, use
+With AI Ready 3.6.1 or a later 3.6 patch, opt in to exclude canonical paths covered by named sitemap
+sections or curated Markdown documents from the fallback. Configure
+`markdownDocuments.dedupeAiReadyLlmsSitemapEntries` with an optional `title` (default `Other pages`)
+and `description`. For Dutch sites, use
 `dedupeAiReadyLlmsSitemapEntries: { title: "Overige pagina's" }`.
 
 The adapter replaces AI Ready's automatic `Pages` list at runtime. Remove any app-level
 `aiReady.llmsTxt.pages: false` added for deduplication. The adapter uses the sitemap names selected
-by `aiReady.llmsTxt.sitemaps` and compares against concrete listed document paths. A new page
-appears once its URL enters a selected sitemap. Links for those pages use canonical HTML URLs with
-path labels. Serve `/llms.txt` from Nitro and account for AI Ready's output cache when verifying
-updates.
+by `aiReady.llmsTxt.sitemaps`. Each URL in a selected sitemap referenced by
+`aiReady.llmsTxt.sections[].sitemap` stays out of the fallback, even if it occurs in another
+sitemap. The fallback includes other selected sitemap pages without a curated entry, using their
+canonical HTML URLs and path labels. Serve `/llms.txt` from Nitro and account for AI Ready's output
+cache when verifying updates.
 
 ### Original Markdown content
 
