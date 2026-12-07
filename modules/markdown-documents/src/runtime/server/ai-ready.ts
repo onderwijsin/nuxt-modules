@@ -13,15 +13,15 @@ interface RequestHooks {
 }
 
 /** Request-local discovery configuration consumed by AI Ready. */
+interface AiReadyLlmsConfig {
+  sections?: (LlmsSection & { sitemap?: string | string[] })[];
+  pages?: false | "sitemap" | "all";
+  sitemaps?: string[];
+}
+
 interface AiReadyRuntimeConfig {
   "nuxt-ai-ready"?: {
-    llmsTxt?:
-      | false
-      | {
-          sections?: LlmsSection[];
-          pages?: false | "sitemap" | "all";
-          sitemaps?: string[];
-        };
+    llmsTxt?: false | AiReadyLlmsConfig;
   };
 }
 
@@ -37,33 +37,35 @@ interface SitemapDeduplication {
 }
 
 /**
- * Lists local sitemap pages once, excluding routes already listed by a curated document.
- * Comparing app-relative canonical paths lets a prefixed Markdown link match its sitemap URL.
+ * Lists local sitemap pages once, excluding routes covered by named sections or curated documents.
+ * Comparing app-relative canonical paths makes deduplication independent of Markdown delivery URLs.
  * @param event The current discovery request, used to read the sitemap and its site context.
  * @param deduplication The configured section and AI Ready sitemap reader.
  * @param base The normalized application base path, or an empty string at the site root.
  * @param curated Document sections with canonical paths before Markdown delivery mapping.
- * @param sitemapNames AI Ready's selected sitemap names. Undefined selects all configured sitemaps.
+ * @param config AI Ready's selected sitemaps and configured sections.
  * @returns Canonical HTML links labeled with their app-relative paths.
  */
-async function listUncuratedSitemapLinks(
+async function listFallbackSitemapLinks(
   event: H3Event,
   deduplication: SitemapDeduplication,
   base: string,
   curated: Awaited<ReturnType<DocumentService["listLlmsSections"]>>,
-  sitemapNames: string[] | undefined
+  config: AiReadyLlmsConfig
 ) {
-  const listed = new Set(curated.flatMap(({ links }) => links.map(({ path }) => path)));
+  const coveredPaths = new Set(curated.flatMap(({ links }) => links.map(({ path }) => path)));
+  const sectionSitemaps = new Set(config.sections?.flatMap(({ sitemap }) => sitemap ?? []));
   const requestOrigin = getRequestURL(event, {
     xForwardedHost: true,
     xForwardedProto: true
   }).origin;
   const siteUrl = deduplication.getSiteUrl(event);
   const siteOrigin = siteUrl ? URL.parse(siteUrl)?.origin : undefined;
-  const groups = await deduplication.fetchSitemapUrlGroups(event, sitemapNames);
-  const links = [];
+  const groups = await deduplication.fetchSitemapUrlGroups(event, config.sitemaps);
+  const fallbackLinks = new Map<string, string>();
 
-  for (const group of groups.values()) {
+  for (const [name, group] of groups) {
+    const hasSection = sectionSitemaps.has(name);
     for (const { loc } of group) {
       const url = URL.parse(loc, siteOrigin ?? requestOrigin);
       if (
@@ -80,13 +82,17 @@ async function listUncuratedSitemapLinks(
       const deployed = attemptSync(() => parseLocalPath(url.pathname).path).data;
       if (!deployed || (deployed !== base && !deployed.startsWith(`${base}/`))) continue;
       const path = deployed.slice(base.length) || "/";
-      if (listed.has(path)) continue;
-      listed.add(path);
-      links.push({ title: path, href: url.href });
+      if (hasSection) {
+        coveredPaths.add(path);
+      } else if (!fallbackLinks.has(path)) {
+        fallbackLinks.set(path, url.href);
+      }
     }
   }
 
-  return links;
+  return [...fallbackLinks].flatMap(([path, href]) =>
+    coveredPaths.has(path) ? [] : [{ title: path, href }]
+  );
 }
 
 /**
@@ -122,13 +128,7 @@ export function registerMarkdownDocumentAiReady(
     config.sections = [...(config.sections ?? []), ...toPublicLlmsSections(curated)];
     if (!deduplication) return;
 
-    const links = await listUncuratedSitemapLinks(
-      event,
-      deduplication,
-      base,
-      curated,
-      config.sitemaps
-    );
+    const links = await listFallbackSitemapLinks(event, deduplication, base, curated, config);
     // The deduplicated section takes the place of AI Ready's automatic Pages list.
     config.pages = false;
     if (links.length) {

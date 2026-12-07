@@ -18,7 +18,7 @@ const prefix = z.string().regex(/^\/(?:[A-Za-z0-9_-]+)(?:\/[A-Za-z0-9_-]+)*$/u, 
 });
 
 const llmsSitemapDeduplication = z.strictObject({
-  /** Heading for sitemap pages without a curated entry. @default "Other pages" */
+  /** Heading for sitemap pages in the fallback section. @default "Other pages" */
   title: z.string().trim().min(1).default("Other pages"),
   /** Context AI Ready displays for the remaining sitemap pages. */
   description: z.string().trim().min(1).optional()
@@ -37,6 +37,6 @@ export const markdownDocumentsOptionsSchema = z.strictObject({
   rawPrefix: prefix.nullable().optional(),
   /** Response MIME type; request headers do not override it. @default "plain" */
   contentType: z.enum(["plain", "markdown"]).default("plain"),
-  /** Omit sitemap entries from AI Ready's llms.txt when a curated Markdown entry covers the same page. */
+  /** Omit pages covered by named sitemap sections or curated Markdown from the AI Ready fallback. */
   dedupeAiReadyLlmsSitemapEntries: llmsSitemapDeduplication.optional()
 });

@@ -131,7 +131,12 @@ describe("AI Ready document discovery", () => {
   );
 
   it("discovers missing pages from the selected sitemaps on each request", async () => {
-    let standalone = "quick-scan";
+    let standalone = "aanmelden";
+    const sitemapNames = ["pages", "articles", "trainees", "schools", "projects"];
+    const sections = [
+      { title: "Trainees", sitemap: "trainees" },
+      { title: "Partners", sitemap: ["schools", "projects"] }
+    ];
     const fetchSitemapUrlGroups = vi.fn(
       async () =>
         new Map([
@@ -139,7 +144,8 @@ describe("AI Ready document discovery", () => {
             "pages",
             [
               { loc: "https://example.com/site/" },
-              { loc: `https://example.com/site/${standalone}` },
+              { loc: `https://example.com/site/trainees/${standalone}` },
+              { loc: "https://example.com/site/trainees/al%c3%a9x" },
               { loc: "https://external.com/site/external" }
             ]
           ],
@@ -147,9 +153,12 @@ describe("AI Ready document discovery", () => {
             "articles",
             [
               { loc: "https://example.com/site/articles/one/" },
-              { loc: `https://example.com/site/${standalone}/` }
+              { loc: `https://example.com/site/trainees/${standalone}/` }
             ]
-          ]
+          ],
+          ["trainees", [{ loc: "https://example.com/site/trainees/aléx/" }]],
+          ["schools", [{ loc: "https://example.com/site/schools/one" }]],
+          ["projects", [{ loc: "https://example.com/site/projects/one" }]]
         ])
     );
     const { onRequest, getConfig } = setup(
@@ -162,25 +171,28 @@ describe("AI Ready document discovery", () => {
       }
     );
     getConfig.mockImplementation(() => ({
-      "nuxt-ai-ready": { llmsTxt: { pages: "sitemap", sitemaps: ["pages", "articles"] } }
+      "nuxt-ai-ready": { llmsTxt: { pages: "sitemap", sitemaps: sitemapNames, sections } }
     }));
 
     const first = request("/site/llms.txt");
     await onRequest(first);
-    expect(fetchSitemapUrlGroups).toHaveBeenCalledWith(first, ["pages", "articles"]);
+    expect(fetchSitemapUrlGroups).toHaveBeenCalledWith(first, sitemapNames);
     const firstConfig = llmsConfig(getConfig.mock.results[0]?.value);
     expect(firstConfig?.pages).toBe(false);
+    expect(firstConfig?.sections?.slice(0, 2)).toEqual(sections);
     expect(firstConfig?.sections).toContainEqual({
       title: "Overige pagina's",
       description: "Andere openbare pagina's.",
-      links: [{ title: "/quick-scan", href: "https://example.com/site/quick-scan" }]
+      links: [{ title: "/trainees/aanmelden", href: "https://example.com/site/trainees/aanmelden" }]
     });
-    expect(firstConfig?.sections?.[0]?.links?.[0]?.href).toBe("/site/raw/articles/one.md");
+    expect(firstConfig?.sections?.find(({ title }) => title === "Articles")?.links?.[0]?.href).toBe(
+      "/site/raw/articles/one.md"
+    );
 
     standalone = "tips";
     await onRequest(request("/site/llms/_configured-1.txt"));
     expect(llmsConfig(getConfig.mock.results[1]?.value)?.sections?.at(-1)?.links).toEqual([
-      { title: "/tips", href: "https://example.com/site/tips" }
+      { title: "/trainees/tips", href: "https://example.com/site/trainees/tips" }
     ]);
   });
 
