@@ -135,6 +135,10 @@ auth token refresh does not refresh the current user.
 
 ## Complete option reference
 
+For public user registration with Directus Client, set `client.auth.enabled` and
+`client.auth.enableUserRegistration` to `true`, configure `client.auth.verificationPath` as a local
+callback path, and set `NUXT_PUBLIC_SITE_URL` to the public application base URL.
+
 For authentication, cookies, sealing, and secret rotation details, read the
 [`@onderwijsin/nuxt-directus-client` Authentication documentation](../../modules/directus-client/README.md#authentication).
 Generate a session secret with:

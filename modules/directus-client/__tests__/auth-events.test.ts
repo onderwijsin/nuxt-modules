@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
     | undefined,
   config: {
     public: {
-      directusClient: { auth: { magicLinks: { enabled: true } } }
+      directusClient: { auth: { magicLinks: { enabled: true }, enableUserRegistration: false } }
     }
   },
   fetch: vi.fn(),
@@ -31,6 +31,7 @@ const { useDirectusAuth } = await import("../src/runtime/auth/app/use-directus-a
 beforeEach(() => {
   state.session = null;
   state.config.public.directusClient.auth.magicLinks.enabled = true;
+  state.config.public.directusClient.auth.enableUserRegistration = false;
   state.fetch.mockReset();
   state.callHook.mockReset();
   state.callHook.mockResolvedValue(undefined);
@@ -150,6 +151,43 @@ describe("Directus authentication hooks", () => {
     });
     expect(state.callHook).toHaveBeenCalledWith("directus:auth:login", snapshot);
     expect(state.callHook.mock.calls[0]?.[1]).not.toHaveProperty("accessToken");
+  });
+
+  it("registers and verifies through the same-origin routes as a guest", async () => {
+    state.config.public.directusClient.auth.enableUserRegistration = true;
+    const auth = useDirectusAuth();
+    const input = { email: "new@example.test", password: "password", first_name: "New" };
+
+    await auth.registerUser(input, { turnstileToken: "registration-challenge" });
+    await auth.verifyRegisteredUser("verification-token");
+
+    expect(auth.userRegistrationEnabled).toBe(true);
+    expect(state.fetch).toHaveBeenNthCalledWith(
+      1,
+      "/_directus/auth/register-user",
+      expect.objectContaining({
+        method: "POST",
+        body: input,
+        headers: { "x-turnstile-token": "registration-challenge" }
+      })
+    );
+    expect(state.fetch).toHaveBeenNthCalledWith(
+      2,
+      "/_directus/auth/verify-registered-user",
+      expect.objectContaining({ method: "POST", body: { registrationToken: "verification-token" } })
+    );
+    expect(auth.isAuthenticated.value).toBe(false);
+    expect(state.callHook).not.toHaveBeenCalled();
+  });
+
+  it("skips user registration requests when disabled", async () => {
+    const auth = useDirectusAuth();
+
+    await auth.registerUser({ email: "new@example.test", password: "password" });
+    await auth.verifyRegisteredUser("verification-token");
+
+    expect(auth.userRegistrationEnabled).toBe(false);
+    expect(state.fetch).not.toHaveBeenCalled();
   });
 
   it("does not request magic-link endpoints when support is disabled", async () => {

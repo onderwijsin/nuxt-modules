@@ -10,7 +10,7 @@ import { defu } from "defu";
 import type { DirectusSetupContext } from "./setup-context";
 
 /**
- * Registers authentication, optional magic-link, and current-user capabilities.
+ * Registers authentication and its optional magic-link, registration, and current-user routes.
  *
  * @param context Resolved module setup context.
  */
@@ -54,6 +54,15 @@ export function setupDirectusAuth(context: DirectusSetupContext): void {
         route: `/_directus/auth/${name}`,
         method,
         handler: resolver.resolve(runtimeDir, `auth/server/handlers/${name}.${method}`)
+      });
+    }
+  }
+  if (options.client.auth.enableUserRegistration) {
+    for (const name of ["register-user", "verify-registered-user"]) {
+      addServerHandler({
+        route: `/_directus/auth/${name}`,
+        method: "post",
+        handler: resolver.resolve(runtimeDir, `auth/server/handlers/${name}.post`)
       });
     }
   }

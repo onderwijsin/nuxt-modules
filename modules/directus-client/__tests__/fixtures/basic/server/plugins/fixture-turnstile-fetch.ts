@@ -5,6 +5,7 @@ const actions: Record<string, string> = {
   "directus-login": "directus-login",
   "directus-password-request": "directus-password-request",
   "directus-magic-link-request": "directus-magic-link-request",
+  "directus-register-user": "directus-register-user",
   "directus-action-mismatch": "other-action"
 };
 

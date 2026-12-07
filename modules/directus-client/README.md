@@ -211,7 +211,9 @@ All options are configured under `directusClient`:
 | `client.preview.versioning`           | `true`                              | Enables versioned preview lookup.                                                                                                      |
 | `client.preview.queryKeys`            | `preview`, `token`, `version`, `id` | Query parameter names used for preview context.                                                                                        |
 | `client.auth.enabled`                 | `false`                             | Enables cookie authentication, authentication routes, and `useDirectusAuth`.                                                           |
-| `client.auth.turnstile.enabled`       | `false`                             | Registers Turnstile and protects login plus password-reset-email requests.                                                             |
+| `client.auth.turnstile.enabled`       | `false`                             | Protects login, password-reset-email, magic-link requests, and user registration with Turnstile.                                       |
+| `client.auth.enableUserRegistration`  | `false`                             | Enables public registration and email verification routes when authentication is enabled.                                              |
+| `client.auth.verificationPath`        | —                                   | Local callback path required when user registration is enabled.                                                                        |
 | `client.auth.magicLinks.enabled`      | `false`                             | Registers optional magic-link request and redemption routes; requires auth to be enabled.                                              |
 | `client.auth.magicLinks.redirectUrl`  | —                                   | Fixed absolute callback URL sent upstream; required when enabled and server-only.                                                      |
 | `client.auth.cookie.name`             | `directus_session`                  | Session cookie name.                                                                                                                   |
@@ -497,6 +499,39 @@ invitation can return `INVALID_INVITE`, and a rejected password can return `FAIL
 code-only extensions. Each submission is a single attempt. An upstream redirect or a successful
 status other than `204` returns `502`.
 
+### Public user registration
+
+Use `auth.userRegistrationEnabled` to show registration UI when the feature is enabled.
+
+Set `directusClient.client.auth.enabled: true`, `enableUserRegistration: true`, and
+`verificationPath: "/auth/verify-email"` under the same auth settings. These settings are also
+available under `client.auth` in `directus.config.ts`. Set `NUXT_PUBLIC_SITE_URL` to your public
+HTTP(S) base URL, for example `https://app.example.test`.
+
+In Directus project settings, enable Public Registration and Email Verification and select the
+registration role. Set Directus's `USER_REGISTER_URL_ALLOW_LIST` to allow the full callback URL, for
+example `https://app.example.test/auth/verify-email`. Directus adds the token as a `token` query
+parameter. [Directus registration API](https://directus.com/docs/api/users#register-a-new-user)
+
+```ts
+const auth = useDirectusAuth();
+
+// In the registration form submit handler
+await auth.registerUser({ email, password, first_name: firstName, last_name: lastName });
+
+// On the verification page, from client-side code
+const token = useRoute().query.token;
+if (typeof token === "string" && token) {
+  await auth.verifyRegisteredUser(token);
+}
+```
+
+The methods call `POST /_directus/auth/register-user` and
+`POST /_directus/auth/verify-registered-user`. Both resolve after a `204` response and skip the
+request when registration is disabled. A successful registration response acknowledges receipt
+without disclosing whether the email address already exists. The application owns the callback page,
+sign-in, and navigation. Use `useDirectusError(error)` to inspect validation and token rejections.
+
 ### Current user
 
 Current-user data is opt-in and separate from authentication:
@@ -641,11 +676,11 @@ enabled unless a local diagnostic explicitly requires otherwise.
 ### Turnstile protection
 
 Set `client.auth.turnstile.enabled: true` to register `@onderwijsin/nuxt-turnstile` and require a
-Turnstile token for login, password-reset-email, and magic-link request operations. Configure the
-Turnstile site and secret keys through the usual top-level `turnstile` option. Follow the
-[Turnstile module guide](../turnstile/README.md) to configure keys, render the widget, and manage
-the token lifecycle. The Directus module exposes the required widget actions through public runtime
-config, and the optional second argument to each auth method forwards the token in
+Turnstile token for login, password-reset-email, magic-link requests, and user registration.
+Configure the Turnstile site and secret keys through the usual top-level `turnstile` option. Follow
+the [Turnstile module guide](../turnstile/README.md) to configure keys, render the widget, and
+manage the token lifecycle. The Directus module exposes the required widget actions through public
+runtime config, and the optional second argument to each auth method forwards the token in
 `x-turnstile-token`:
 
 ```ts
@@ -659,10 +694,11 @@ const passwordRequestAction = config.public.directusClient.auth.turnstile.action
 ```
 
 Use `config.public.directusClient.auth.turnstile.actions.login` for the login widget and
-`passwordRequest` for the password-reset-request widget and `magicLinkRequest` for the magic-link
-request widget. Cloudflare's test credentials return a verified test-key response without an action,
-which the module recognizes only for those credentials. Tokens are required only when the option is
-enabled; reset each widget after its submission because Turnstile tokens are single-use.
+`passwordRequest` for the password-reset-request widget, `magicLinkRequest` for the magic-link
+request widget, and `registerUser` for the registration widget. Cloudflare's test credentials return
+a verified test-key response without an action, which the module recognizes only for those
+credentials. Tokens are required only when the option is enabled; reset each widget after its
+submission because Turnstile tokens are single-use.
 
 ## Generated types
 

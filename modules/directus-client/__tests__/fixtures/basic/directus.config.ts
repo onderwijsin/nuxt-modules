@@ -4,6 +4,8 @@ export default defineDirectusConfig({
   client: {
     auth: {
       enabled: true,
+      enableUserRegistration: true,
+      verificationPath: "/auth/verify-email",
       user: {
         enabled: true,
         fields: ["id", "email", { role: ["id", "name"] }],

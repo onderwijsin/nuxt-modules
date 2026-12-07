@@ -14,6 +14,7 @@ import type { DirectusSetupContext } from "./setup-context";
 export function setupDirectusRuntimeConfig(context: DirectusSetupContext): void {
   const { baseUrl, nuxt, options } = context;
   const { user: _user, ...serializableAuthOptions } = options.client.auth;
+  if (options.client.auth.enableUserRegistration) nuxt.options.runtimeConfig.public.siteUrl ??= "";
   Object.assign(nuxt.options.runtimeConfig, {
     directusClient: defu(
       {
@@ -43,6 +44,7 @@ export function setupDirectusRuntimeConfig(context: DirectusSetupContext): void 
       preview: options.client.preview,
       auth: {
         enabled: options.client.auth.enabled,
+        enableUserRegistration: options.client.auth.enableUserRegistration,
         magicLinks: { enabled: options.client.auth.magicLinks.enabled },
         maskSecretsInPlayground: options.client.auth.maskSecretsInPlayground,
         turnstile: {

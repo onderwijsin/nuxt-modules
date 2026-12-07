@@ -38,7 +38,7 @@ Use this reference for configuration changes involving `@onderwijsin/nuxt-direct
 | `client.preview.versioning`         | `true`                              | Enables versioned preview lookup.                                                                |
 | `client.preview.queryKeys`          | `preview`, `token`, `version`, `id` | Query parameter names for preview context.                                                       |
 | `client.auth.enabled`               | `false`                             | Enables cookie authentication, routes, and `useDirectusAuth`.                                    |
-| `client.auth.turnstile.enabled`     | `false`                             | Enables Turnstile protection for login and password-reset-email requests.                        |
+| `client.auth.turnstile.enabled`     | `false`                             | Protects login, password-reset-email, magic-link requests, and user registration with Turnstile. |
 | `client.auth.cookie.name`           | `directus_session`                  | Session cookie name.                                                                             |
 | `client.auth.cookie.secure`         | `true`                              | Sends the cookie only over HTTPS.                                                                |
 | `client.auth.cookie.sameSite`       | `lax`                               | Cookie `SameSite` policy.                                                                        |
@@ -56,6 +56,10 @@ Use this reference for configuration changes involving `@onderwijsin/nuxt-direct
 | `client.typegen.augmentations`      | all `true`                          | Generated-output transforms.                                                                     |
 | `client.typegen.rules`              | `{}`                                | Generated field type overrides keyed by collection and field.                                    |
 | `client.typegen.transform`          | —                                   | Final build-time source transform.                                                               |
+
+Enable public registration with `client.auth.enableUserRegistration: true` and
+`client.auth.enabled: true`. Set `client.auth.verificationPath` to the local path that the client
+joins to `NUXT_PUBLIC_SITE_URL`.
 
 ## Shared `collections` options
 

@@ -13,12 +13,21 @@ export interface DirectusAuthRequestMeta {
   readonly turnstileToken?: string;
 }
 
+/** Credentials and optional names for Directus public registration. */
+export interface DirectusUserRegistrationInput {
+  readonly email: string;
+  readonly password: string;
+  readonly first_name?: string;
+  readonly last_name?: string;
+}
+
 /** Client-safe authentication facade. Tokens remain exclusively in the httpOnly cookie. */
 export interface DirectusAuthFacade {
   readonly _session: DeepReadonly<Ref<DirectusSessionSnapshot | null>>;
   readonly isAuthenticated: DeepReadonly<ComputedRef<boolean>>;
   readonly userId: DeepReadonly<ComputedRef<string | undefined>>;
   readonly magicLinksEnabled: boolean;
+  readonly userRegistrationEnabled: boolean;
   readonly requiresTfaSetup: DeepReadonly<ComputedRef<boolean>>;
   readonly login: (
     input: { email: string; password: string; otp?: string },
@@ -31,6 +40,11 @@ export interface DirectusAuthFacade {
   readonly acceptInvite: (token: string, password: string) => Promise<void>;
   readonly requestMagicLink: (email: string, meta?: DirectusAuthRequestMeta) => Promise<void>;
   readonly redeemMagicLink: (token: string, otp?: string) => Promise<void>;
+  readonly registerUser: (
+    input: DirectusUserRegistrationInput,
+    meta?: DirectusAuthRequestMeta
+  ) => Promise<void>;
+  readonly verifyRegisteredUser: (token: string) => Promise<void>;
 }
 
 /**
@@ -41,7 +55,8 @@ export function useDirectusAuth(): DirectusAuthFacade {
   const nuxtApp = useNuxtApp();
   const requestFetch = useRequestFetch();
   const runtimeConfig = useRuntimeConfig();
-  const magicLinksEnabled = runtimeConfig.public.directusClient.auth.magicLinks.enabled;
+  const { magicLinks, enableUserRegistration } = runtimeConfig.public.directusClient.auth;
+  const magicLinksEnabled = magicLinks.enabled;
   const session = useState<DirectusSessionSnapshot | null>("directus:session", () => null);
   const setSession = (value: DirectusSessionSnapshot | null): void => {
     session.value = value;
@@ -195,11 +210,47 @@ export function useDirectusAuth(): DirectusAuthFacade {
     );
   };
 
+  /**
+   * Submits a public registration request to Directus.
+   * @param input - New user credentials and optional names.
+   * @param meta - Optional browser authentication metadata.
+   */
+  const registerUser = async (
+    input: DirectusUserRegistrationInput,
+    meta?: DirectusAuthRequestMeta
+  ): Promise<void> => {
+    if (!enableUserRegistration) return;
+
+    await requestFetch("/_directus/auth/register-user", {
+      method: "POST",
+      body: input,
+      headers: meta?.turnstileToken ? { "x-turnstile-token": meta.turnstileToken } : undefined,
+      redirect: "error",
+      retry: 0
+    });
+  };
+
+  /**
+   * Verifies a registered email with the token from the Directus verification link.
+   * @param token - Emailed registration token.
+   */
+  const verifyRegisteredUser = async (token: string): Promise<void> => {
+    if (!enableUserRegistration) return;
+
+    await requestFetch("/_directus/auth/verify-registered-user", {
+      method: "POST",
+      body: { registrationToken: token },
+      redirect: "error",
+      retry: 0
+    });
+  };
+
   return {
     _session: sessionView,
     isAuthenticated: authenticatedView,
     userId: userIdView,
     magicLinksEnabled,
+    userRegistrationEnabled: enableUserRegistration,
     requiresTfaSetup: requiresTfaSetupView,
     login,
     refresh,
@@ -208,7 +259,9 @@ export function useDirectusAuth(): DirectusAuthFacade {
     passwordReset,
     acceptInvite,
     requestMagicLink,
-    redeemMagicLink
+    redeemMagicLink,
+    registerUser,
+    verifyRegisteredUser
   };
 }
 

@@ -1,7 +1,7 @@
 import type { H3Event } from "h3";
 import { useRuntimeConfig } from "#imports";
 
-type DirectusTurnstileAction = "login" | "passwordRequest" | "magicLinkRequest";
+type DirectusTurnstileAction = "login" | "passwordRequest" | "magicLinkRequest" | "registerUser";
 
 /**
  * Validates a configured Turnstile token for a Directus authentication operation.

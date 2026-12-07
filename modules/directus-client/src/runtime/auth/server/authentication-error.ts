@@ -15,6 +15,11 @@ const inviteAcceptanceCodeSchema = z.enum([
   "INVALID_PAYLOAD",
   "FAILED_VALIDATION"
 ]);
+const registrationCodeSchema = z.enum([
+  ...authenticationCodeSchema.options,
+  "INVALID_PAYLOAD",
+  "FAILED_VALIDATION"
+]);
 const authenticationMessages: Record<z.infer<typeof inviteAcceptanceCodeSchema>, string> = {
   INVALID_OTP: "Invalid user OTP",
   INVALID_CREDENTIALS: "Invalid user credentials",
@@ -27,9 +32,7 @@ const authenticationMessages: Record<z.infer<typeof inviteAcceptanceCodeSchema>,
   FAILED_VALIDATION: "Password did not meet Directus validation requirements"
 };
 
-function createAuthenticationErrorSchema(
-  code: typeof authenticationCodeSchema | typeof inviteAcceptanceCodeSchema
-) {
+function createAuthenticationErrorSchema<Code extends string>(code: z.ZodType<Code>) {
   return z.object({
     statusCode: z.number().int().min(400).max(499),
     data: z.object({ errors: z.array(z.object({ extensions: z.object({ code }) })).min(1) })
@@ -38,6 +41,12 @@ function createAuthenticationErrorSchema(
 
 const authenticationErrorSchema = createAuthenticationErrorSchema(authenticationCodeSchema);
 const inviteAcceptanceErrorSchema = createAuthenticationErrorSchema(inviteAcceptanceCodeSchema);
+const registrationErrorSchema = createAuthenticationErrorSchema(registrationCodeSchema);
+const authenticationErrorSchemas = {
+  session: authenticationErrorSchema,
+  "accept-invite": inviteAcceptanceErrorSchema,
+  registration: registrationErrorSchema
+};
 
 /**
  * Maps expected upstream authentication failures to a controlled production HTTP response.
@@ -51,18 +60,19 @@ const inviteAcceptanceErrorSchema = createAuthenticationErrorSchema(inviteAccept
  */
 export function createDirectusAuthenticationError(
   error: unknown,
-  operation: "session" | "accept-invite" = "session"
+  operation: "session" | "accept-invite" | "registration" = "session"
 ): H3Error | undefined {
-  const schema =
-    operation === "accept-invite" ? inviteAcceptanceErrorSchema : authenticationErrorSchema;
-  const result = schema.safeParse(error);
+  const result = authenticationErrorSchemas[operation].safeParse(error);
   if (!result.success) return undefined;
   return createError({
     statusCode: result.data.statusCode,
     statusMessage: "Authentication failed",
     data: {
       errors: result.data.data.errors.map(({ extensions: { code } }) => ({
-        message: authenticationMessages[code],
+        message:
+          code === "INVALID_PAYLOAD" && operation === "registration"
+            ? "Invalid registration request"
+            : authenticationMessages[code],
         extensions: { code }
       }))
     }

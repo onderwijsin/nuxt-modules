@@ -45,6 +45,7 @@ describe("directus-config virtual aliases", () => {
         },
         auth: {
           enabled: true,
+          enableUserRegistration: false,
           magicLinks: { enabled: false },
           turnstile: { enabled: true },
           maskSecretsInPlayground: true
