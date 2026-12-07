@@ -136,6 +136,8 @@ the application proxy.
 | `auth.turnstile.enabled`       | `false`                             | Enables Turnstile protection for authentication requests.                                         |
 | `auth.magicLinks.enabled`      | `false`                             | Enables optional Directus magic-link authentication routes; requires `auth.enabled`.              |
 | `auth.magicLinks.redirectUrl`  | —                                   | Absolute, server-only callback URL required when magic links are enabled.                         |
+| `auth.enableUserRegistration`  | `false`                             | Enables registration and email verification. Requires `auth.enabled`.                             |
+| `auth.verificationPath`        | —                                   | Local callback path joined to `NUXT_PUBLIC_SITE_URL`. Required when registration is enabled.      |
 | `auth.cookie`                  | See below                           | Session-cookie settings: `name`, `secure`, `sameSite`, `path`, `maxAge`, and optional `domain`.   |
 | `auth.refreshSafetyWindow`     | `30000`                             | Milliseconds before expiry when a session is refreshed.                                           |
 | `auth.sessionSecret`           | —                                   | Server-only H3 sealing secret; required for enabled auth and must contain at least 32 characters. |

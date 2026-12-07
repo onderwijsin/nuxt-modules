@@ -5,6 +5,8 @@ declare module "nuxt/schema" {
       proxyToken?: string;
       auth: {
         enabled: boolean;
+        enableUserRegistration: boolean;
+        verificationPath?: string;
         user:
           | { enabled: false }
           | {
@@ -13,7 +15,12 @@ declare module "nuxt/schema" {
             };
         turnstile: {
           enabled: boolean;
-          actions: { login: string; passwordRequest: string; magicLinkRequest: string };
+          actions: {
+            login: string;
+            passwordRequest: string;
+            magicLinkRequest: string;
+            registerUser: string;
+          };
         };
         magicLinks: { enabled: boolean; redirectUrl?: string };
         cookie: {
@@ -63,10 +70,16 @@ declare module "nuxt/schema" {
       };
       auth: {
         enabled: boolean;
+        enableUserRegistration: boolean;
         magicLinks: { enabled: boolean };
         turnstile: {
           enabled: boolean;
-          actions: { login: string; passwordRequest: string; magicLinkRequest: string };
+          actions: {
+            login: string;
+            passwordRequest: string;
+            magicLinkRequest: string;
+            registerUser: string;
+          };
         };
         maskSecretsInPlayground: boolean;
       };

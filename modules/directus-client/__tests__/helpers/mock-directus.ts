@@ -22,6 +22,8 @@ export class MockDirectus {
   requiredOtp: string | undefined;
   readonly inviteAcceptRequests: { body: unknown; authorization?: string; cookie?: string }[] = [];
   inviteAcceptResponse: { status: number; code?: string } = { status: 204 };
+  readonly registrationRequests: unknown[] = [];
+  readonly registrationVerificationTokens: (string | null)[] = [];
 
   /** Returns the number of login requests received by the mock.
    * @returns The login request count.
@@ -70,6 +72,8 @@ export class MockDirectus {
     this.requiredOtp = undefined;
     this.inviteAcceptRequests.length = 0;
     this.inviteAcceptResponse = { status: 204 };
+    this.registrationRequests.length = 0;
+    this.registrationVerificationTokens.length = 0;
     this._lastItemsAuthorization = undefined;
     this.lastItemsUrl = undefined;
     this.lastPreviewHeader = undefined;
@@ -219,6 +223,34 @@ export class MockDirectus {
         }
         if (status === 307) response.setHeader("location", request.url);
         response.writeHead(status).end();
+        return;
+      }
+
+      if (request.method === "POST" && request.url === "/users/register") {
+        this.registrationRequests.push(await json(request));
+        response.writeHead(204).end();
+        return;
+      }
+
+      if (request.method === "GET" && request.url?.startsWith("/users/register/verify-email?")) {
+        const token = new URL(request.url, "http://directus.test").searchParams.get("token");
+        this.registrationVerificationTokens.push(token);
+        if (token === "verification-token") {
+          response.writeHead(302, { location: "/admin/users/user-1" }).end();
+          return;
+        }
+        if (token === "invalid-token") {
+          response.writeHead(401, { "content-type": "application/json" });
+          response.end(
+            JSON.stringify({
+              errors: [
+                { message: "private upstream details", extensions: { code: "INVALID_TOKEN" } }
+              ]
+            })
+          );
+          return;
+        }
+        response.writeHead(302, { location: "/admin/login" }).end();
         return;
       }
 

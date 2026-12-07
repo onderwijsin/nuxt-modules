@@ -10,7 +10,10 @@ describe("Directus client and server composables", async () => {
   await upstream.start();
   process.env.DIRECTUS_E2E_URL = upstream.url;
 
-  await setupFixture(import.meta.url, "basic", { dev: false });
+  await setupFixture(import.meta.url, "basic", {
+    dev: false,
+    env: { NUXT_PUBLIC_SITE_URL: "https://app.example.test/base/" }
+  });
 
   function getSessionCookie(response: Response): string | undefined {
     return response.headers.get("set-cookie")?.split(";", 1)[0];
@@ -465,6 +468,8 @@ describe("Directus client and server composables", async () => {
     "/_directus/auth/password-request",
     "/_directus/auth/password-reset",
     "/_directus/auth/accept-invite",
+    "/_directus/auth/register-user",
+    "/_directus/auth/verify-registered-user",
     "/_directus/auth/magic-links/request",
     "/_directus/auth/magic-links/redeem"
   ])("rejects cross-origin authentication mutations at %s", async (route) => {
@@ -542,10 +547,74 @@ describe("Directus client and server composables", async () => {
     expect(upstream.inviteAcceptRequests).toHaveLength(1);
   });
 
+  it("registers and verifies a guest using the configured email callback", async () => {
+    const headers = { "content-type": "application/json", origin: new URL(url("/")).origin };
+    const registration = await fetch(url("/_directus/auth/register-user"), {
+      method: "POST",
+      headers: { ...headers, "x-turnstile-token": "directus-register-user" },
+      body: JSON.stringify({
+        email: "new@example.test",
+        password: "new-password",
+        first_name: "New",
+        last_name: "User",
+        verification_url: "https://attacker.example.test/verify"
+      })
+    });
+
+    expect(registration.status, await registration.clone().text()).toBe(204);
+    expect(registration.headers.get("set-cookie")).toBeNull();
+    expect(upstream.registrationRequests).toEqual([
+      {
+        email: "new@example.test",
+        password: "new-password",
+        first_name: "New",
+        last_name: "User",
+        verification_url: "https://app.example.test/base/auth/verify-email"
+      }
+    ]);
+
+    const verification = await fetch(url("/_directus/auth/verify-registered-user"), {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ registrationToken: "verification-token" })
+    });
+
+    expect(verification.status, await verification.clone().text()).toBe(204);
+    expect(verification.headers.get("set-cookie")).toBeNull();
+    expect(verification.headers.get("location")).toBeNull();
+    expect(upstream.registrationVerificationTokens).toEqual(["verification-token"]);
+  });
+
+  it("exposes the Directus invalid-token code without upstream details", async () => {
+    const response = await fetch(url("/_directus/auth/verify-registered-user"), {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: new URL(url("/")).origin },
+      body: JSON.stringify({ registrationToken: "invalid-token" })
+    });
+
+    expect(response.status).toBe(401);
+    const body = await response.text();
+    expect(body).not.toContain("private upstream details");
+    expect(useDirectusError(JSON.parse(body)).isInvalidTokenError).toBe(true);
+    expect(upstream.registrationVerificationTokens).toEqual(["invalid-token"]);
+  });
+
+  it("rejects a Directus redirect to login during email verification", async () => {
+    const response = await fetch(url("/_directus/auth/verify-registered-user"), {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: new URL(url("/")).origin },
+      body: JSON.stringify({ registrationToken: "redirect-token" })
+    });
+
+    expect(response.status).toBe(502);
+    expect(upstream.registrationVerificationTokens).toEqual(["redirect-token"]);
+  });
+
   it.each([
     ["/_directus/auth/login", "directus-login"],
     ["/_directus/auth/password-request", "directus-password-request"],
-    ["/_directus/auth/magic-links/request", "directus-magic-link-request"]
+    ["/_directus/auth/magic-links/request", "directus-magic-link-request"],
+    ["/_directus/auth/register-user", "directus-register-user"]
   ])("requires a Turnstile token for %s", async (route, expectedAction) => {
     const response = await fetch(route, {
       method: "POST",
@@ -564,11 +633,13 @@ describe("Directus client and server composables", async () => {
       login: string;
       passwordRequest: string;
       magicLinkRequest: string;
+      registerUser: string;
     }>("/api/directus-turnstile-actions");
     expect(actions).toEqual({
       login: "directus-login",
       passwordRequest: "directus-password-request",
-      magicLinkRequest: "directus-magic-link-request"
+      magicLinkRequest: "directus-magic-link-request",
+      registerUser: "directus-register-user"
     });
     await expect(
       $fetch("/_directus/auth/login", {

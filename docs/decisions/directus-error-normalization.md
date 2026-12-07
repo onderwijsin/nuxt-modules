@@ -28,6 +28,10 @@ boundary. Its allowlist includes the existing authentication codes plus `INVALID
 messages. Local validation identifies the invitation token as `inviteToken` and reports it as
 `INVALID_AUTH_INPUT`. Password issues use `INVALID_PASSWORD_INPUT`.
 
+Public registration and verification preserve recognized upstream authentication errors,
+`INVALID_PAYLOAD`, and `FAILED_VALIDATION` through the same status and code boundary. Local
+validation of `registrationToken` uses `INVALID_AUTH_INPUT`.
+
 ## Alternatives considered
 
 - Exposing transport-specific errors directly: rejected because it couples consumers to SDK and H3

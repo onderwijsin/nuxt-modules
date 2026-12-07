@@ -129,6 +129,31 @@ describe("Directus module options", () => {
     ).toThrow(/Unrecognized key/);
   });
 
+  it.each([directusClientOptionsSchema, directusResolvedClientOptionsSchema])(
+    "requires authentication and a local verification path for public registration",
+    (schema) => {
+      expect(schema.parse({}).client.auth.enableUserRegistration).toBe(false);
+      expect(() =>
+        schema.parse({
+          client: { auth: { enableUserRegistration: true, verificationPath: "/verify" } }
+        })
+      ).toThrow(/requires client\.auth\.enabled/);
+
+      const auth = {
+        enabled: true,
+        sessionSecret: "a-valid-directus-session-secret-32-chars",
+        enableUserRegistration: true
+      };
+      expect(() => schema.parse({ client: { auth } })).toThrow(/verificationPath is required/);
+      expect(() =>
+        schema.parse({ client: { auth: { ...auth, verificationPath: "//example.test/verify" } } })
+      ).toThrow();
+      expect(
+        schema.parse({ client: { auth: { ...auth, verificationPath: "/auth/verify-email" } } })
+          .client.auth.verificationPath
+      ).toBe("/auth/verify-email");
+    }
+  );
   it("keeps route collision validation on the executable merged boundary", () => {
     expect(() =>
       directusResolvedClientOptionsSchema.parse({

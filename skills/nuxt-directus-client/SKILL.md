@@ -115,7 +115,9 @@ All options are configured under `directusClient`.
 | `client.preview.versioning`           | `true`                              | Enables versioned preview lookup.                                                                                                      |
 | `client.preview.queryKeys`            | `preview`, `token`, `version`, `id` | Query parameter names used for preview context.                                                                                        |
 | `client.auth.enabled`                 | `false`                             | Enables cookie authentication and registers authentication routes plus `useDirectusAuth`.                                              |
-| `client.auth.turnstile.enabled`       | `false`                             | Registers Turnstile and protects login plus password-reset-email requests.                                                             |
+| `client.auth.turnstile.enabled`       | `false`                             | Protects login, password-reset-email, magic-link requests, and user registration with Turnstile.                                       |
+| `client.auth.enableUserRegistration`  | `false`                             | Enables public registration and email verification routes when authentication is enabled.                                              |
+| `client.auth.verificationPath`        | —                                   | Local callback path required when user registration is enabled.                                                                        |
 | `client.auth.magicLinks.enabled`      | `false`                             | Registers optional magic-link request and redemption routes; requires auth to be enabled.                                              |
 | `client.auth.magicLinks.redirectUrl`  | —                                   | Fixed absolute server-only callback URL; required when magic links are enabled.                                                        |
 | `client.auth.cookie.name`             | `directus_session`                  | Session cookie name.                                                                                                                   |
@@ -384,18 +386,33 @@ and `isInvalidMagicLinkTokenInput`.
 When `client.auth.enabled` is `false`, the module does not read, refresh, forward, or serialize
 Directus session cookies. Proxy, preview, and unauthenticated access continue to work.
 
+### Public user registration
+
+Use `auth.userRegistrationEnabled` to show registration UI when the feature is enabled.
+
+Set `client.auth.enabled` and `client.auth.enableUserRegistration` to `true`. Set
+`client.auth.verificationPath` to the application's verification page and `NUXT_PUBLIC_SITE_URL` to
+the public HTTP(S) base URL. In Directus, enable Public Registration and Email Verification, select
+the registration role, and allow the resulting callback URL in `USER_REGISTER_URL_ALLOW_LIST`.
+
+Call `auth.registerUser({ email, password, first_name, last_name }, meta?)` from the form submit
+handler. Names are optional. On the verification page, read the `token` query parameter and pass its
+string value to `auth.verifyRegisteredUser(token)` from client-side code. Both methods use
+same-origin POST routes under `/_directus/auth/` and resolve after a `204`. The app handles sign-in
+and navigation.
+
 ### Turnstile protection
 
 Set `client.auth.turnstile.enabled: true` to register `@onderwijsin/nuxt-turnstile` and protect
-login, password-reset-email, and magic-link request operations. Configure site and secret keys
-through the top-level `turnstile` option. Follow the
+login, password-reset-email, magic-link requests, and user registration. Configure site and secret
+keys through the top-level `turnstile` option. Follow the
 [Turnstile module documentation](https://github.com/onderwijsin/nuxt-modules/tree/main/modules/turnstile)
 to configure keys, render widgets, and manage tokens. Render each widget with the public action key
-at `useRuntimeConfig().public.directusClient.auth.turnstile.actions.login`, `.passwordRequest`, or
-`.magicLinkRequest`, then pass the resulting token as `{ turnstileToken }` metadata to `auth.login`
-or `auth.passwordRequest`. Cloudflare's test credentials return a verified test-key response without
-an action, which the module recognizes only for those credentials. Tokens are single-use, so reset
-the widget after each processed submission.
+at `useRuntimeConfig().public.directusClient.auth.turnstile.actions` using the matching key
+(`login`, `passwordRequest`, `magicLinkRequest`, or `registerUser`). Pass the resulting token as
+`{ turnstileToken }` metadata to the auth method. Cloudflare's test credentials return a verified
+test-key response without an action, which the module recognizes only for those credentials. Tokens
+are single-use, so reset the widget after each processed submission.
 
 ## Authentication hooks
 

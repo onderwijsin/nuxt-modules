@@ -179,6 +179,7 @@ const directusCookieSchema = z
  */
 const directusAuthSchemaDefaults = {
   enabled: false,
+  enableUserRegistration: false,
   turnstile: { enabled: false },
   magicLinks: { enabled: false },
   cookie: directusCookieSchemaDefaults,
@@ -188,12 +189,35 @@ const directusAuthSchemaDefaults = {
   user: { enabled: false }
 } as const;
 
+function validateUserRegistration(
+  options: { enabled: boolean; enableUserRegistration: boolean; verificationPath?: string },
+  context: z.RefinementCtx
+): void {
+  if (!options.enableUserRegistration) return;
+  if (!options.enabled) {
+    context.addIssue({
+      code: "custom",
+      path: ["enableUserRegistration"],
+      message: "client.auth.enableUserRegistration requires client.auth.enabled"
+    });
+  }
+  if (!options.verificationPath) {
+    context.addIssue({
+      code: "custom",
+      path: ["verificationPath"],
+      message: "client.auth.verificationPath is required when user registration is enabled"
+    });
+  }
+}
+
 /**
  * Zod schema for Directus authentication configuration.
  */
 export const directusAuthSchema = z
   .strictObject({
     enabled: z.boolean().default(directusAuthSchemaDefaults.enabled),
+    enableUserRegistration: z.boolean().default(false),
+    verificationPath: localPath.or(z.literal("/")).optional().sensitive(),
     turnstile: z
       .object({ enabled: z.boolean().default(directusAuthSchemaDefaults.turnstile.enabled) })
       .default(directusAuthSchemaDefaults.turnstile),
@@ -219,6 +243,7 @@ export const directusAuthSchema = z
     user: directusUserConfigSchema.default({ enabled: false })
   })
   .default(directusAuthSchemaDefaults)
+  .superRefine(validateUserRegistration)
   .superRefine((options, context) => {
     if (options.magicLinks.enabled && !options.enabled) {
       context.addIssue({
@@ -260,6 +285,7 @@ export const directusSerializableClientSchema = directusClientSchema.safeExtend(
     .omit({ user: true })
     .extend({ user: directusSerializableUserConfigSchema.default({ enabled: false }) })
     .default(directusAuthSchemaDefaults)
+    .superRefine(validateUserRegistration)
     .superRefine((options, context) => {
       if (options.magicLinks.enabled && !options.enabled) {
         context.addIssue({
