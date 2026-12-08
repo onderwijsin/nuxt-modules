@@ -2,6 +2,10 @@ import webmanifestModule from "../../../src/module";
 
 export default defineNuxtConfig({
   modules: [webmanifestModule],
+  image: {
+    provider: "directus",
+    directus: { baseURL: "http://localhost:8055/assets" }
+  },
   site: {
     url: "https://fixture.example",
     name: "Fixture site",
@@ -14,8 +18,6 @@ export default defineNuxtConfig({
     }
   },
   webmanifest: {
-    manifest: {
-      icons: [{ src: "/brand-icon.png", sizes: "512x512", type: "image/png" }]
-    }
+    icons: { appIcon: "38b428c5-dbf6-49b6-9aa4-e877be09d290" }
   }
 } as never);

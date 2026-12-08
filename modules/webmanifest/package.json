@@ -47,6 +47,7 @@
     "nuxt-schema-org": "catalog:",
     "nuxt-site-config": "catalog:",
     "pathe": "catalog:",
+    "ufo": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

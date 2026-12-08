@@ -86,6 +86,13 @@ describe("webmanifest module", () => {
     ]);
   });
 
+  it("bypasses provider configuration when manifest icons are supplied explicitly", () => {
+    const icons = [{ src: "/brand-icon.png", sizes: "512x512", type: "image/png" }];
+    definition.setup({ enabled: true, manifest: { icons } }, createNuxt() as never);
+
+    expect(resolveIconConfig).not.toHaveBeenCalled();
+  });
+
   it("logs icon configuration warnings from module setup", async () => {
     vi.mocked(resolveIconConfig).mockReturnValueOnce({
       warnings: ["Configure image.provider before generating webmanifest icons."]
