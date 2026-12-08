@@ -82,7 +82,8 @@ export { default } from "@onderwijsin/nuxt-redirects/runtime/refresh-task";
 ```
 
 The task name follows its file path: `server/tasks/redirects/refresh.ts` becomes
-`redirects:refresh`. Schedule that consumer task through the application's Nitro configuration.
+`redirects:refresh`. Schedule that consumer task through the application's Nitro configuration. Use
+the task result for the refreshed count and the runtime logs to diagnose scheduled refresh failures.
 `refreshRedirects()` is also exported from the runtime package for protected deployment endpoints.
 
 ## Webhooks
