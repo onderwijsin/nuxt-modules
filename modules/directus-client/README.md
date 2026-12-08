@@ -499,6 +499,22 @@ invitation can return `INVALID_INVITE`, and a rejected password can return `FAIL
 code-only extensions. Each submission is a single attempt. An upstream redirect or a successful
 status other than `204` returns `502`.
 
+### Authentication hooks
+
+Nuxt infers the payload of each Directus authentication hook, even when `client.typegen.enabled` is
+`false`. Register hooks in an app plugin:
+
+```ts
+export default defineNuxtPlugin((nuxtApp) => {
+  nuxtApp.hook("directus:auth:login", ({ userId }) => {
+    console.log("Signed in as", userId);
+  });
+});
+```
+
+`directus:auth:login` and `directus:auth:refresh` receive a read-only session snapshot.
+`directus:auth:logout` and `directus:auth:invalidated` receive the previous user ID or `null`.
+
 ### Public user registration
 
 Use `auth.userRegistrationEnabled` to show registration UI when the feature is enabled.

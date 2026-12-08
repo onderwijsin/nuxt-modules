@@ -1,0 +1,7 @@
+{
+  "extends": "./.nuxt/tsconfig.app.json",
+  "include": [
+    ".nuxt/nuxt.d.ts",
+    "consumer-layers/directus-client/app/plugins/directus-auth-hooks.ts"
+  ]
+}

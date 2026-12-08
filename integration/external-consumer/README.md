@@ -14,6 +14,10 @@ Run the contract tests with `pnpm exec vitest run integration/external-consumer/
 the packed consumer locally, first build and pack the workspace, then use
 `pnpm validate:external-consumer --packages-dir=/path/to/artifacts`.
 
+When Directus Client is packed, the runner typechecks a Nuxt app plugin against the installed
+package. The plugin checks the inferred payload for each authentication hook with schema generation
+disabled in the shared Directus config.
+
 For Sentry compatibility checks, include the Sentry config module and its internal dependency
 closure in the artifact set. The normal run installs its catalog-pinned SDK peer. Repeat with
 `--sentry-sdk-version=11.14.0` to exercise SDK 11 against the same artifacts. The Sentry layer uses

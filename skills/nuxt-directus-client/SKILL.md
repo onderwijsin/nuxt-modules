@@ -416,7 +416,8 @@ are single-use, so reset the widget after each processed submission.
 
 ## Authentication hooks
 
-Register typed Nuxt app hooks with `useNuxtApp().hook`:
+Register typed Nuxt app hooks with `useNuxtApp().hook`. Nuxt infers the payloads even when
+`client.typegen.enabled` is `false`.
 
 ```ts
 const nuxtApp = useNuxtApp();

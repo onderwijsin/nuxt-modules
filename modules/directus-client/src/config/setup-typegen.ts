@@ -8,7 +8,7 @@ import { generateDirectusUserTypeDeclaration } from "./user-typegen";
 import type { DirectusSetupContext } from "./setup-context";
 
 /**
- * Registers Directus config and schema declarations, including the server TypeScript alias.
+ * Registers Directus config, auth hook, and schema declarations, including the server TypeScript alias.
  *
  * @param context Resolved module setup context.
  */
@@ -24,6 +24,10 @@ export function setupDirectusTypegen(context: DirectusSetupContext): void {
     runtimeDir,
     sharedUserConfig
   } = context;
+  // Reference the installed declaration in place so its relative type import stays valid.
+  nuxt.hook("prepare:types", ({ references }) => {
+    references.push({ path: resolver.resolve(runtimeDir, "types/directus-auth-hooks.d.ts") });
+  });
   addTypeTemplate({
     filename: "types/directus-config.d.ts",
     src: resolver.resolve(runtimeDir, "typegen/config.d.ts")
