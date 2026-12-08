@@ -9,7 +9,6 @@ export default defineTask({
     description: "Refresh the redirects storage index."
   },
   async run() {
-    console.info("Refreshing redirects storage index...");
     const redirects = await refreshRedirects();
     return { result: { count: Object.keys(redirects).length } };
   }

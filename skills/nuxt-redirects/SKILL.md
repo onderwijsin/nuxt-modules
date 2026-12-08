@@ -148,6 +148,9 @@ Install the task in the consuming application:
 export { default } from "@onderwijsin/nuxt-redirects/runtime/refresh-task";
 ```
 
+Use the task result for the refreshed count and the runtime logs to diagnose scheduled refresh
+failures.
+
 ### Client store
 
 When `store` is enabled, import `useRedirectsStore` from
