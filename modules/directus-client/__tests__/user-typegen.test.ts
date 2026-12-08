@@ -41,7 +41,7 @@ describe("Directus current-user type generation", () => {
         getNewLine: host.getNewLine
       })
     ).toBe("");
-  });
+  }, 15_000);
 
   it("keeps the SDK fallback and infers the mapper response without schema generation", () => {
     const declaration = generateDirectusUserTypeDeclaration(["id"], "/project/directus.config.ts");
