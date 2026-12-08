@@ -127,11 +127,13 @@ client: {
 ```
 
 User fetching is disabled by default. `fields` must be non-empty and supports nested QueryFields.
-The mapper is synchronous, server-only, and must return a plain object. Its parameter exposes
-selected SDK user fields as optional values; custom fields remain `unknown` until narrowed. Register
-this config module before `@onderwijsin/nuxt-directus-client` when using a mapper; raw Nuxt module
-options do not accept one. `useDirectusUser().refresh()` is explicit after profile mutations, and
-auth token refresh does not refresh the current user.
+The mapper is synchronous, server-only, and must return a plain object. Directus Client uses the
+generated user schema and the configured `fields` to infer its input, including nested relations.
+Use optional access for values Directus may omit or return as `null`. Standalone config and apps
+with schema generation disabled use optional SDK user fields and `unknown` for custom fields.
+Register this config module before `@onderwijsin/nuxt-directus-client` when using a mapper. Raw Nuxt
+module options accept only serializable settings. Call `useDirectusUser().refresh()` after profile
+mutations when the app needs fresh data.
 
 ## Complete option reference
 
@@ -185,10 +187,9 @@ declarations from tools such as Varlock remain available in IDEs.
   dependent module dependency discovery.
 - `DirectusConfig` and `ResolvedDirectusConfig` types.
 
-`@onderwijsin/nuxt-directus-config/schema` exports the config, instance, client, typegen, command,
-and public-config schemas; inferred public option types; `UserFieldSelection`;
-`supportedDirectusCommands`; `TypegenTransform` and `TypegenTransformContext`; `getPublicSchema`;
-and resolved-config helpers.
+`@onderwijsin/nuxt-directus-config/schema` exports the shared Zod schemas, their inferred option
+types, `UserFieldSelection`, and `DirectusUserMapper`. It also exports `supportedDirectusCommands`,
+`TypegenTransform`, `TypegenTransformContext`, `getPublicSchema`, and resolved-config helpers.
 
 The module creates two virtual aliases:
 

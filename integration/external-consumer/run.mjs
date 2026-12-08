@@ -1067,6 +1067,21 @@ ${previewTypes}
       );
     }
     run("pnpm", ["exec", "nuxt", "prepare"], consumerDirectory);
+    if (profile.modules.includes("@onderwijsin/nuxt-directus-client")) {
+      run(
+        "node",
+        [
+          join(root, "node_modules/typescript/bin/tsc"),
+          "--types",
+          "node",
+          "--typeRoots",
+          join(root, "node_modules/@types"),
+          "--project",
+          "tsconfig.directus-client.json"
+        ],
+        consumerDirectory
+      );
+    }
     if (profile.modules.includes("@onderwijsin/nuxt-theme-customizer")) {
       writeFileSync(
         join(consumerDirectory, "tsconfig.theme-customizer.json"),

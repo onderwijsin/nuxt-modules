@@ -59,6 +59,7 @@ const module = (await import("../src/module")).default as {
 
 function createNuxt() {
   return {
+    hook: vi.fn(),
     options: {
       _prepare: true,
       dev: false,

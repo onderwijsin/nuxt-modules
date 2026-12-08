@@ -83,9 +83,11 @@ edits require explicit `refresh()`, and auth token refresh does not refetch prof
 ref type is generated from `fields`. It uses the generated `DirectusUser`, including custom system
 collection fields, when automated type generation is enabled and falls back to the SDK user type
 when disabled. An effective executable mapper replaces that selection with its inferred return type.
-A mapper is synchronous, server-only, and accepted only in executable `directus.config.ts`. Its
-parameter exposes selected SDK user fields as optional values; custom fields remain `unknown` until
-narrowed. Register the Directus config module when using one.
+A mapper is synchronous, server-only, and accepted only in executable `directus.config.ts`. With
+schema generation enabled, its input follows the configured `fields` and generated user schema.
+Selected values can be omitted and nullable fields retain `null`. With schema generation disabled,
+standard SDK user fields remain optional and custom fields are `unknown`. Register the Directus
+config module when using a mapper.
 
 ### Complete option reference
 
@@ -416,7 +418,8 @@ are single-use, so reset the widget after each processed submission.
 
 ## Authentication hooks
 
-Register typed Nuxt app hooks with `useNuxtApp().hook`:
+Register typed Nuxt app hooks with `useNuxtApp().hook`. Nuxt infers the payloads even when
+`client.typegen.enabled` is `false`.
 
 ```ts
 const nuxtApp = useNuxtApp();

@@ -46,6 +46,7 @@ vi.mock("@onderwijsin/nuxt-directus-config/config", async (importOriginal) => ({
 
 function createNuxt() {
   return {
+    hook: vi.fn(),
     options: {
       _prepare: true,
       buildDir: "/project/.nuxt",
