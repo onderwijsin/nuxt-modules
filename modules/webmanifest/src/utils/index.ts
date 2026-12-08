@@ -1,19 +1,22 @@
 import type { Nuxt } from "@nuxt/schema";
 import defu from "defu";
 import { hasKey, isArray, isRecord, isString } from "@onderwijsin/nuxt-module-utils/shared";
+import { z } from "zod";
 
 import { webManifestSchema } from "../config/options.schema";
 import type { ModuleOptions, WebManifest, WebManifestShortcut } from "../config/options.schema";
 import { generatePwaIcons } from "./generate-icons";
+import type { IconConfig, IconProviderConfig } from "./generate-icons";
+
+const directusAssetBaseURL = z
+  .url({ protocol: /^https?$/u })
+  .transform((value) => new URL(value))
+  .refine((url) => !url.username && !url.password && !url.search && !url.hash)
+  .transform(({ origin, pathname }) => `${origin}${pathname.replace(/\/+$/u, "")}`);
+const directusFileId = z.guid();
 
 /** Resolved icon source configuration used by the manifest generator. */
-export interface ResolvedIconConfig {
-  provider?: "cloudinary" | "ipx";
-  appIcon: string;
-  maskableAppIcon?: string;
-  favicon: string;
-  baseURL?: string;
-}
+export type ResolvedIconConfig = IconConfig & { favicon: string };
 
 /** Icon configuration and warnings collected during module setup. */
 export interface IconConfigResolution {
@@ -45,31 +48,54 @@ function getStrings(value: unknown, key: string): string[] | undefined {
  * @returns The resolved icon configuration and user-facing warnings.
  */
 export function resolveIconConfig(options: ModuleOptions, nuxt: Nuxt): IconConfigResolution {
-  const imageOptions = nuxt.options;
+  const { image } = nuxt.options;
+  const provider: string | undefined = image ? image.provider : undefined;
 
-  if (!imageOptions.image || !isString(imageOptions.image.provider)) {
+  if (!image || !isString(provider)) {
     return {
       warnings: [
-        'Webmanifest icons were skipped because Nuxt Image is not configured. Configure image.provider as "ipx" or "cloudinary".'
+        'Webmanifest icons were skipped because Nuxt Image is not configured. Configure image.provider as "ipx", "cloudinary", or "directus".'
       ]
     };
   }
 
-  const provider = imageOptions.image.provider as "ipx" | "cloudinary";
+  if (provider !== "ipx" && provider !== "cloudinary" && provider !== "directus") {
+    return {
+      warnings: [
+        'Webmanifest icons were skipped because Nuxt Image has no supported provider. Configure image.provider as "ipx", "cloudinary", or "directus".'
+      ]
+    };
+  }
+
+  let iconProvider: IconProviderConfig = { provider: "ipx" };
+  if (provider === "directus") {
+    const baseURL = directusAssetBaseURL.safeParse(image.directus?.baseURL);
+    if (!baseURL.success) {
+      return {
+        warnings: [
+          'Webmanifest icons were skipped because image.directus.baseURL is missing or invalid. Set it to the public Directus asset endpoint, for example "https://cms.example.com/assets".'
+        ]
+      };
+    }
+    iconProvider = { provider, baseURL: baseURL.data };
+  }
+
   const warnings: string[] = [];
-
-  if (provider !== "ipx" && provider !== "cloudinary") {
-    return {
-      warnings: [
-        'Webmanifest icons were skipped because Nuxt Image has no supported provider. Configure image.provider as "ipx" or "cloudinary".'
-      ]
-    };
-  }
-
-  const configured = options.icons ?? {};
-  let favicon = configured.favicon?.trim() ?? "";
-  let appIcon = configured.appIcon?.trim() ?? "";
-  const maskableAppIcon = configured.maskableAppIcon?.trim() || undefined;
+  const getIconSource = (key: keyof NonNullable<ModuleOptions["icons"]>) => {
+    const source = options.icons?.[key]?.trim() ?? "";
+    if (
+      provider === "directus" &&
+      source &&
+      !directusFileId.safeParse(source.replace(/^\//u, "")).success
+    ) {
+      warnings.push(`Set webmanifest.icons.${key} to the file ID of a public Directus asset.`);
+      return "";
+    }
+    return source;
+  };
+  let favicon = getIconSource("favicon");
+  let appIcon = getIconSource("appIcon");
+  const maskableAppIcon = getIconSource("maskableAppIcon") || undefined;
 
   if (!favicon && appIcon) {
     favicon = appIcon;
@@ -96,17 +122,18 @@ export function resolveIconConfig(options: ModuleOptions, nuxt: Nuxt): IconConfi
     return { warnings };
   }
 
-  const baseURL = imageOptions.image?.cloudinary?.baseURL;
-  if (provider === "cloudinary" && !baseURL) {
-    return {
-      warnings: [
-        ...warnings,
+  if (provider === "cloudinary") {
+    const baseURL = image.cloudinary?.baseURL;
+    if (!baseURL) {
+      warnings.push(
         "Webmanifest icons were skipped because Nuxt Image Cloudinary baseURL is missing."
-      ]
-    };
+      );
+      return { warnings };
+    }
+    iconProvider = { provider, baseURL };
   }
 
-  return { config: { provider, appIcon, maskableAppIcon, favicon, baseURL }, warnings };
+  return { config: { ...iconProvider, appIcon, maskableAppIcon, favicon }, warnings };
 }
 
 /**

@@ -1,12 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import { generatePwaIcons } from "../src/utils/generate-icons";
+import { generateFavicons, generatePwaIcons } from "../src/utils/generate-icons";
 import { generateWebManifest, resolveIconConfig } from "../src/utils";
 
 const baseOptions = {
   enabled: true,
   icons: { favicon: "/icons/favicon", appIcon: "/icons/app", maskableAppIcon: "/icons/maskable" },
   manifest: {}
+};
+const directusImage = {
+  provider: "directus",
+  directus: { baseURL: "https://cms.example/project/assets//" }
+};
+const directusOptions = {
+  ...baseOptions,
+  icons: {
+    favicon: "15db4fe3-9eb3-4fdb-ba25-f7fe39ab9caf",
+    appIcon: "/38b428c5-dbf6-49b6-9aa4-e877be09d290",
+    maskableAppIcon: "264fb4f1-0526-4efb-8709-ccff5c8c0bb8"
+  }
 };
 const nuxt = (overrides: Record<string, unknown> = {}) => ({
   options: {
@@ -84,6 +96,72 @@ describe("webmanifest utilities", () => {
     expect(generateWebManifest(baseOptions, value as never).icons?.[0]?.src).toContain(
       "https://res.cloudinary.com/demo/image/upload/f_png,w_16,h_16,c_scale/icons/app"
     );
+  });
+
+  it("generates square PNG app, maskable, and shortcut icons from Directus assets", () => {
+    const manifest = generateWebManifest(
+      { ...directusOptions, manifest: { shortcuts: [{ name: "News", url: "/news" }] } },
+      nuxt({ image: directusImage }) as never
+    );
+
+    expect(manifest.icons).toHaveLength(14);
+    expect(manifest.icons).toContainEqual({
+      src: "https://cms.example/project/assets/38b428c5-dbf6-49b6-9aa4-e877be09d290?width=512&height=512&format=png&fit=cover",
+      sizes: "512x512",
+      type: "image/png",
+      purpose: "any"
+    });
+    expect(manifest.icons).toContainEqual({
+      src: "https://cms.example/project/assets/264fb4f1-0526-4efb-8709-ccff5c8c0bb8?width=512&height=512&format=png&fit=cover",
+      sizes: "512x512",
+      type: "image/png",
+      purpose: "maskable"
+    });
+    expect(manifest.shortcuts?.[0]?.icons).toContainEqual({
+      src: "https://cms.example/project/assets/38b428c5-dbf6-49b6-9aa4-e877be09d290?width=96&height=96&format=png&fit=cover",
+      sizes: "96x96",
+      type: "image/png",
+      purpose: "any"
+    });
+  });
+
+  it("uses the Directus favicon source for generated favicon links", () => {
+    const { config, warnings } = resolveIconConfig(
+      directusOptions,
+      nuxt({ image: directusImage }) as never
+    );
+    expect(warnings).toEqual([]);
+    expect(config && generateFavicons({ sizes: [32], formats: ["png"], config })).toEqual([
+      {
+        rel: "icon",
+        href: "https://cms.example/project/assets/15db4fe3-9eb3-4fdb-ba25-f7fe39ab9caf?width=32&height=32&format=png&fit=cover",
+        sizes: "32x32",
+        type: "image/png"
+      }
+    ]);
+  });
+
+  it.each([undefined, { baseURL: "/assets" }])(
+    "skips Directus generation when the asset base URL is missing or invalid (%j)",
+    (directus) => {
+      const { config, warnings } = resolveIconConfig(
+        directusOptions,
+        nuxt({ image: { provider: "directus", directus } }) as never
+      );
+
+      expect(config).toBeUndefined();
+      expect(warnings).toEqual([expect.stringContaining("image.directus.baseURL")]);
+    }
+  );
+
+  it("warns about a local path and uses the configured Directus favicon as the app icon", () => {
+    const { config, warnings } = resolveIconConfig(
+      { ...directusOptions, icons: { ...directusOptions.icons, appIcon: "/app-icon.png" } },
+      nuxt({ image: directusImage }) as never
+    );
+
+    expect(warnings).toContainEqual(expect.stringContaining("webmanifest.icons.appIcon"));
+    expect(config?.appIcon).toBe(directusOptions.icons.favicon);
   });
 
   it("uses explicitly supplied icons without generating replacements", () => {

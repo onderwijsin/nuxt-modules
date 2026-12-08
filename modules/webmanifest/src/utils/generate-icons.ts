@@ -1,16 +1,19 @@
+import { joinURL, withQuery } from "ufo";
+
 import type { WebManifestIcon } from "../config/options.schema";
 
 type Size = 16 | 32 | 48 | 72 | 96 | 144 | 192 | 512;
 type Format = "webp" | "png" | "ico" | "svg";
 
-interface IconConfig {
-  provider?: "cloudinary" | "ipx";
+export type IconProviderConfig =
+  | { provider?: "ipx" }
+  | { provider: "cloudinary" | "directus"; baseURL: string };
+
+export type IconConfig = IconProviderConfig & {
   favicon?: string;
   appIcon: string;
   maskableAppIcon?: string;
-  cloudName?: string;
-  baseURL?: string;
-}
+};
 
 interface GenerationOptions {
   sizes: Size[];
@@ -21,13 +24,22 @@ interface GenerationOptions {
 const getSizes = (size: Size) => `${size}x${size}`;
 
 function getSource(config: IconConfig, source: string, size: Size, format: Format): string {
-  if ((config.provider ?? "ipx") === "ipx") {
-    const path = source.startsWith("/") ? source : `/${source}`;
-    return `/_ipx/f_${format},w_${size},h_${size},c_scale${path}`;
+  if (config.provider === "directus") {
+    return withQuery(joinURL(config.baseURL, source), {
+      width: size,
+      height: size,
+      format,
+      fit: "cover"
+    });
   }
 
-  const cloudinaryFilename = source.replace(/^\/+/, "");
-  return `${config.baseURL?.replace(/\/$/, "") ?? ""}/f_${format},w_${size},h_${size},c_scale/${cloudinaryFilename}`;
+  if (config.provider === "cloudinary") {
+    const cloudinaryFilename = source.replace(/^\/+/, "");
+    return `${config.baseURL.replace(/\/$/, "")}/f_${format},w_${size},h_${size},c_scale/${cloudinaryFilename}`;
+  }
+
+  const path = source.startsWith("/") ? source : `/${source}`;
+  return `/_ipx/f_${format},w_${size},h_${size},c_scale${path}`;
 }
 
 function getImageType(format: Format): string {
@@ -35,7 +47,7 @@ function getImageType(format: Format): string {
 }
 
 /**
- * Generate manifest icon entries through Cloudinary or Nuxt Image's IPX endpoint.
+ * Generate manifest icon entries with the configured Nuxt Image provider.
  * @param root0 - Icon sizes, formats, and provider configuration.
  * @param root0.sizes - Icon sizes to generate.
  * @param root0.formats - Output image formats.

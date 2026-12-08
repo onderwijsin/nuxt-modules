@@ -6,7 +6,7 @@ Generate a rich `app.webmanifest` with zero configuration for Nuxt 4 application
 
 - Provide a stable web manifest output for production deployments.
 - Build manifest values from Site Config and Schema.org identity metadata.
-- Generate icons through Cloudinary or Nuxt Image's IPX provider.
+- Generate icons through Nuxt Image's IPX, Cloudinary, or Directus provider.
 
 ## Behavior
 
@@ -19,6 +19,7 @@ Generate a rich `app.webmanifest` with zero configuration for Nuxt 4 application
   setup.
 - Automatically registers `@nuxt/image`, `nuxt-site-config`, and `nuxt-schema-org` as module
   dependencies while enabled.
+- Installs `ufo` transitively for Directus asset URLs.
 
 ## Configuration
 
@@ -57,9 +58,38 @@ export default defineNuxtConfig({
 When `image.provider` is `"ipx"`, the module generates `/_ipx`-style manifest URLs. For
 `cloudinary`, it uses Nuxt Image's `image.cloudinary.baseURL`.
 
+### Directus icons
+
+Set `image.directus.baseURL` to the public Directus asset endpoint, typically ending in `/assets`.
+Use the file IDs of publicly readable images in `webmanifest.icons`. Directus must allow custom
+image transformations for those files. The module requests square PNGs for regular, maskable, and
+shortcut icons.
+
+```ts
+export default defineNuxtConfig({
+  image: {
+    provider: "directus",
+    directus: { baseURL: "https://cms.example.com/assets" }
+  },
+  webmanifest: {
+    icons: {
+      appIcon: "38b428c5-dbf6-49b6-9aa4-e877be09d290",
+      maskableAppIcon: "264fb4f1-0526-4efb-8709-ccff5c8c0bb8"
+    }
+  }
+});
+```
+
+Set `webmanifest.manifest.icons` to use local files with the Directus provider.
+
+### Icon fallbacks
+
 If `favicon` or `appIcon` is missing, the other is used as a fallback. If both are missing,
 `maskableAppIcon` is used for both. A missing maskable icon only omits maskable entries. Unsupported
-providers or missing icon sources produce a warning and skip automatic icon generation.
+providers, an invalid provider base URL, or missing icon sources produce a warning and can prevent
+automatic icon generation.
+
+### Manifest scope
 
 When manifest `scope` and `start_url` are not configured explicitly, they are derived from the
 application's `app.baseURL`, so subpath deployments remain inside the application mount point.
