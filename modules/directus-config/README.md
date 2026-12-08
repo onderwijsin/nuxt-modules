@@ -79,8 +79,10 @@ export default defineDirectusConfig({
 The source is executable TypeScript. Use it for server-only values and functions; Nuxt config is
 serialised and is not suitable for those values. `defineDirectusConfig()` preserves concrete field
 selections and mapper return types so consuming Directus modules can generate precise application
-types from the source. Mapper parameters expose the selected SDK user fields as optional values and
-keep custom fields available as `unknown` until the mapper narrows them.
+types from the source. With Directus Client schema generation enabled, the current-user mapper
+infers the configured `fields` from the generated user schema, including nested relations.
+Standalone config and apps with schema generation disabled use optional SDK user fields and
+`unknown` for custom fields.
 
 `directus.config.ts` executes during Nuxt module setup and may also be imported and executed in the
 production Nitro runtime when runtime consumers such as `@onderwijsin/nuxt-directus-sitemaps` are
@@ -289,10 +291,10 @@ project. This keeps ambient declarations from tools such as Varlock available in
   collection overrides while preserving unrelated collection behavior.
 - `DirectusConfig` and `ResolvedDirectusConfig` types.
 
-`@onderwijsin/nuxt-directus-config/schema` exports the source-of-truth Zod schemas, their inferred
-option types, `UserFieldSelection`, `supportedDirectusCommands`, `getPublicSchema`, and the
-resolved-config helpers used by related modules. Fields marked `.sensitive()` are automatically
-removed by `getPublicSchema()`; do not maintain a separate client-side sanitizer.
+`@onderwijsin/nuxt-directus-config/schema` exports the Zod schemas, their inferred option types,
+`UserFieldSelection`, and `DirectusUserMapper`. It also exports `supportedDirectusCommands`,
+`getPublicSchema`, and the resolved-config helpers used by related modules. `getPublicSchema()`
+automatically removes fields marked `.sensitive()`.
 
 ## Compatibility
 

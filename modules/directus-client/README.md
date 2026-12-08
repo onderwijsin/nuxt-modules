@@ -587,9 +587,12 @@ disabled it falls back to the SDK user type. An executable mapper replaces eithe
 inferred return type.
 
 An executable `directus.config.ts` may add a synchronous server-only `mapper` that returns a plain
-object. Its parameter exposes selected SDK user fields as optional values, while custom fields
-remain `unknown` until narrowed. Register `@onderwijsin/nuxt-directus-config` when using a mapper.
-Profile mutations require an explicit `refresh()` when immediate local freshness is needed.
+object. With schema generation enabled, its input is inferred from the configured `fields` and the
+generated user schema. For example, selecting `{ trainee: ["id"] }` makes `user.trainee?.id`
+available when the schema includes that relation. Selected values can be omitted and nullable fields
+retain `null`. With schema generation disabled, standard SDK fields remain optional and custom
+fields are `unknown`. Register `@onderwijsin/nuxt-directus-config` when using a mapper. Profile
+mutations require an explicit `refresh()` when immediate local freshness is needed.
 
 ### Magic links
 

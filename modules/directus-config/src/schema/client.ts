@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasKeys, isFunction } from "@onderwijsin/nuxt-module-utils/shared";
 import type { DirectusUser } from "@directus/sdk";
 import { directusCommandsSchema } from "./commands";
 // Registers the shared Zod sensitivity method used below.
@@ -18,21 +19,28 @@ const directusUserFieldsSchema: z.ZodType<UserFieldSelection> = z.lazy(() =>
     z.string().trim().min(1),
     z
       .record(z.string().trim().min(1), z.array(directusUserFieldsSchema).min(1))
-      .refine((value) => Object.keys(value).length > 0, "must contain at least one relation")
+      .refine(hasKeys, "must contain at least one relation")
   ])
 );
 
-/** Selected Directus user fields passed to a current-user mapper. */
-type DirectusUserMapperInput = Partial<DirectusUser<object>> & Record<string, unknown>;
+/** Receives the generated current-user mapper input from the Directus client module. */
+export interface DirectusUserMapperTypes {}
 
-type DirectusUserMapper = (user: DirectusUserMapperInput) => Record<string, unknown>;
+type DirectusUserMapperInput = DirectusUserMapperTypes extends { input: infer Input extends object }
+  ? Input
+  : Partial<DirectusUser<object>> & Record<string, unknown>;
+
+/** Maps the selected current-user fields to the application's response. */
+export interface DirectusUserMapper {
+  (user: DirectusUserMapperInput): Record<string, unknown>;
+}
 
 const directusUserConfigFields = z.array(directusUserFieldsSchema).min(1);
 
 const directusUserConfigEnabledSchema = z.strictObject({
   enabled: z.literal(true),
   fields: directusUserConfigFields,
-  mapper: z.custom<DirectusUserMapper>((value) => typeof value === "function").optional()
+  mapper: z.custom<DirectusUserMapper>(isFunction).optional()
 });
 
 const directusUserConfigDisabledSchema = z.strictObject({ enabled: z.literal(false) });
