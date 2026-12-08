@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.3
+
+### Patch Changes
+
+- Updated dependencies [5f12a65]
+  - @onderwijsin/nuxt-directus-config@0.12.0
+
 ## 0.4.2
 
 ### Patch Changes
