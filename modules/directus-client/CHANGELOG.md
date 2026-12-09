@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.16.0
+
+### Minor Changes
+
+- 5f12a65: Upgrade Directus Config and Directus Client together to infer current-user mapper inputs from the
+  generated user schema and `client.auth.user.fields`. Nested selections expose the requested fields,
+  including on custom user relations. Keep optional access for omitted or nullable values.
+  `useDirectusUser()` still infers the mapper's return type. Standalone config and apps with schema
+  generation disabled retain the SDK fallback. Run `nuxt prepare` and `nuxt typecheck` after upgrading.
+
+### Patch Changes
+
+- 5f12a65: Nuxt apps infer the existing payloads for all four Directus authentication hooks, including when
+  `client.typegen.enabled` is `false`. If you added your own `RuntimeNuxtHooks` augmentation for
+  these hooks, remove it after upgrading and run `nuxt typecheck`.
+- Updated dependencies [5f12a65]
+  - @onderwijsin/nuxt-directus-config@0.12.0
+
 ## 0.15.0
 
 ### Minor Changes

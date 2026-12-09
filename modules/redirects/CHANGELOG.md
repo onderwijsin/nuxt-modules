@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1
+
+### Patch Changes
+
+- 2e62a15: Fix Nuxt's `NUXT_B2007` build warning for the client redirect plugin in both store and API lookup modes. Upgrade the module in place and rerun your production build to verify the warning is gone.
+- 2e62a15: Remove the routine start log from the redirects refresh task. Run or schedule the task as usual and check the runtime logs for refresh failures.
+
 ## 0.3.0
 
 ### Minor Changes
